@@ -1,0 +1,22 @@
+entity Categoria {
+    nombre String required minlength(2) maxlength(50)
+    descripcion String maxlength(200)
+}
+
+entity Producto {
+    nombre String required minlength(2) maxlength(100)
+    descripcion String maxlength(500)
+    precio BigDecimal required min(0)
+    stock Integer required min(0)
+    activo Boolean
+}
+
+relationship ManyToOne {
+    Producto{categoria(nombre) required} to Categoria
+}
+
+paginate Producto with pagination
+paginate Categoria with pagination
+filter Producto
+
+// paginate Producto with infinite-scroll
