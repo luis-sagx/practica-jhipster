@@ -14,16 +14,24 @@ type PartialWithRequiredKeyOf<T extends { id: unknown }> = Partial<Omit<T, 'id'>
  */
 type ProductoFormGroupInput = IProducto | PartialWithRequiredKeyOf<NewProducto>;
 
-type ProductoFormDefaults = Pick<NewProducto, 'id' | 'activo'>;
+type ProductoFormDefaults = Pick<NewProducto, 'id' | 'etiquetas'>;
 
 type ProductoFormGroupContent = {
   id: FormControl<IProducto['id'] | NewProducto['id']>;
   nombre: FormControl<IProducto['nombre']>;
   descripcion: FormControl<IProducto['descripcion']>;
   precio: FormControl<IProducto['precio']>;
+  precioOferta: FormControl<IProducto['precioOferta']>;
   stock: FormControl<IProducto['stock']>;
-  activo: FormControl<IProducto['activo']>;
+  stockMinimo: FormControl<IProducto['stockMinimo']>;
+  sku: FormControl<IProducto['sku']>;
+  imagen: FormControl<IProducto['imagen']>;
+  imagenContentType: FormControl<IProducto['imagenContentType']>;
+  estado: FormControl<IProducto['estado']>;
+  fechaIngreso: FormControl<IProducto['fechaIngreso']>;
   categoria: FormControl<IProducto['categoria']>;
+  proveedor: FormControl<IProducto['proveedor']>;
+  etiquetas: FormControl<IProducto['etiquetas']>;
 };
 
 export type ProductoFormGroup = FormGroup<ProductoFormGroupContent>;
@@ -52,13 +60,29 @@ export class ProductoFormService {
       precio: new FormControl(productoRawValue.precio, {
         validators: [Validators.required, Validators.min(0)],
       }),
+      precioOferta: new FormControl(productoRawValue.precioOferta, {
+        validators: [Validators.min(0)],
+      }),
       stock: new FormControl(productoRawValue.stock, {
         validators: [Validators.required, Validators.min(0)],
       }),
-      activo: new FormControl(productoRawValue.activo),
+      stockMinimo: new FormControl(productoRawValue.stockMinimo, {
+        validators: [Validators.min(0)],
+      }),
+      sku: new FormControl(productoRawValue.sku, {
+        validators: [Validators.maxLength(50)],
+      }),
+      imagen: new FormControl(productoRawValue.imagen),
+      imagenContentType: new FormControl(productoRawValue.imagenContentType),
+      estado: new FormControl(productoRawValue.estado, {
+        validators: [Validators.required],
+      }),
+      fechaIngreso: new FormControl(productoRawValue.fechaIngreso),
       categoria: new FormControl(productoRawValue.categoria, {
         validators: [Validators.required],
       }),
+      proveedor: new FormControl(productoRawValue.proveedor),
+      etiquetas: new FormControl(productoRawValue.etiquetas ?? []),
     });
   }
 
@@ -77,7 +101,7 @@ export class ProductoFormService {
   private getFormDefaults(): ProductoFormDefaults {
     return {
       id: null,
-      activo: false,
+      etiquetas: [],
     };
   }
 }

@@ -22,6 +22,8 @@ describe('Categoria Form Service', () => {
             id: expect.any(Object),
             nombre: expect.any(Object),
             descripcion: expect.any(Object),
+            icono: expect.any(Object),
+            activo: expect.any(Object),
           }),
         );
       });
@@ -34,6 +36,8 @@ describe('Categoria Form Service', () => {
             id: expect.any(Object),
             nombre: expect.any(Object),
             descripcion: expect.any(Object),
+            icono: expect.any(Object),
+            activo: expect.any(Object),
           }),
         );
       });

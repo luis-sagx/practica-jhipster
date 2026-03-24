@@ -12,12 +12,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mycompany.myapp.IntegrationTest;
 import com.mycompany.myapp.domain.Categoria;
+import com.mycompany.myapp.domain.Etiqueta;
 import com.mycompany.myapp.domain.Producto;
+import com.mycompany.myapp.domain.Proveedor;
+import com.mycompany.myapp.domain.enumeration.EstadoProducto;
 import com.mycompany.myapp.repository.ProductoRepository;
 import com.mycompany.myapp.service.ProductoService;
+import com.mycompany.myapp.service.dto.ProductoDTO;
+import com.mycompany.myapp.service.mapper.ProductoMapper;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
@@ -54,12 +62,32 @@ class ProductoResourceIT {
     private static final BigDecimal UPDATED_PRECIO = new BigDecimal(1);
     private static final BigDecimal SMALLER_PRECIO = new BigDecimal(0 - 1);
 
+    private static final BigDecimal DEFAULT_PRECIO_OFERTA = new BigDecimal(0);
+    private static final BigDecimal UPDATED_PRECIO_OFERTA = new BigDecimal(1);
+    private static final BigDecimal SMALLER_PRECIO_OFERTA = new BigDecimal(0 - 1);
+
     private static final Integer DEFAULT_STOCK = 0;
     private static final Integer UPDATED_STOCK = 1;
     private static final Integer SMALLER_STOCK = 0 - 1;
 
-    private static final Boolean DEFAULT_ACTIVO = false;
-    private static final Boolean UPDATED_ACTIVO = true;
+    private static final Integer DEFAULT_STOCK_MINIMO = 0;
+    private static final Integer UPDATED_STOCK_MINIMO = 1;
+    private static final Integer SMALLER_STOCK_MINIMO = 0 - 1;
+
+    private static final String DEFAULT_SKU = "AAAAAAAAAA";
+    private static final String UPDATED_SKU = "BBBBBBBBBB";
+
+    private static final byte[] DEFAULT_IMAGEN = TestUtil.createByteArray(1, "0");
+    private static final byte[] UPDATED_IMAGEN = TestUtil.createByteArray(1, "1");
+    private static final String DEFAULT_IMAGEN_CONTENT_TYPE = "image/jpg";
+    private static final String UPDATED_IMAGEN_CONTENT_TYPE = "image/png";
+
+    private static final EstadoProducto DEFAULT_ESTADO = EstadoProducto.ACTIVO;
+    private static final EstadoProducto UPDATED_ESTADO = EstadoProducto.INACTIVO;
+
+    private static final LocalDate DEFAULT_FECHA_INGRESO = LocalDate.ofEpochDay(0L);
+    private static final LocalDate UPDATED_FECHA_INGRESO = LocalDate.now(ZoneId.systemDefault());
+    private static final LocalDate SMALLER_FECHA_INGRESO = LocalDate.ofEpochDay(-1L);
 
     private static final String ENTITY_API_URL = "/api/productos";
     private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{id}";
@@ -75,6 +103,9 @@ class ProductoResourceIT {
 
     @Mock
     private ProductoRepository productoRepositoryMock;
+
+    @Autowired
+    private ProductoMapper productoMapper;
 
     @Mock
     private ProductoService productoServiceMock;
@@ -100,8 +131,14 @@ class ProductoResourceIT {
             .nombre(DEFAULT_NOMBRE)
             .descripcion(DEFAULT_DESCRIPCION)
             .precio(DEFAULT_PRECIO)
+            .precioOferta(DEFAULT_PRECIO_OFERTA)
             .stock(DEFAULT_STOCK)
-            .activo(DEFAULT_ACTIVO);
+            .stockMinimo(DEFAULT_STOCK_MINIMO)
+            .sku(DEFAULT_SKU)
+            .imagen(DEFAULT_IMAGEN)
+            .imagenContentType(DEFAULT_IMAGEN_CONTENT_TYPE)
+            .estado(DEFAULT_ESTADO)
+            .fechaIngreso(DEFAULT_FECHA_INGRESO);
         // Add required entity
         Categoria categoria;
         if (TestUtil.findAll(em, Categoria.class).isEmpty()) {
@@ -126,8 +163,14 @@ class ProductoResourceIT {
             .nombre(UPDATED_NOMBRE)
             .descripcion(UPDATED_DESCRIPCION)
             .precio(UPDATED_PRECIO)
+            .precioOferta(UPDATED_PRECIO_OFERTA)
             .stock(UPDATED_STOCK)
-            .activo(UPDATED_ACTIVO);
+            .stockMinimo(UPDATED_STOCK_MINIMO)
+            .sku(UPDATED_SKU)
+            .imagen(UPDATED_IMAGEN)
+            .imagenContentType(UPDATED_IMAGEN_CONTENT_TYPE)
+            .estado(UPDATED_ESTADO)
+            .fechaIngreso(UPDATED_FECHA_INGRESO);
         // Add required entity
         Categoria categoria;
         if (TestUtil.findAll(em, Categoria.class).isEmpty()) {
@@ -159,18 +202,20 @@ class ProductoResourceIT {
     void createProducto() throws Exception {
         long databaseSizeBeforeCreate = getRepositoryCount();
         // Create the Producto
-        var returnedProducto = om.readValue(
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
+        var returnedProductoDTO = om.readValue(
             restProductoMockMvc
-                .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(producto)))
+                .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(productoDTO)))
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
                 .getContentAsString(),
-            Producto.class
+            ProductoDTO.class
         );
 
         // Validate the Producto in the database
         assertIncrementedRepositoryCount(databaseSizeBeforeCreate);
+        var returnedProducto = productoMapper.toEntity(returnedProductoDTO);
         assertProductoUpdatableFieldsEquals(returnedProducto, getPersistedProducto(returnedProducto));
 
         insertedProducto = returnedProducto;
@@ -181,12 +226,13 @@ class ProductoResourceIT {
     void createProductoWithExistingId() throws Exception {
         // Create the Producto with an existing ID
         producto.setId(1L);
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
 
         long databaseSizeBeforeCreate = getRepositoryCount();
 
         // An entity with an existing ID cannot be created, so this API call must fail
         restProductoMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(producto)))
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(productoDTO)))
             .andExpect(status().isBadRequest());
 
         // Validate the Producto in the database
@@ -201,9 +247,10 @@ class ProductoResourceIT {
         producto.setNombre(null);
 
         // Create the Producto, which fails.
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
 
         restProductoMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(producto)))
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(productoDTO)))
             .andExpect(status().isBadRequest());
 
         assertSameRepositoryCount(databaseSizeBeforeTest);
@@ -217,9 +264,10 @@ class ProductoResourceIT {
         producto.setPrecio(null);
 
         // Create the Producto, which fails.
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
 
         restProductoMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(producto)))
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(productoDTO)))
             .andExpect(status().isBadRequest());
 
         assertSameRepositoryCount(databaseSizeBeforeTest);
@@ -233,9 +281,27 @@ class ProductoResourceIT {
         producto.setStock(null);
 
         // Create the Producto, which fails.
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
 
         restProductoMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(producto)))
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(productoDTO)))
+            .andExpect(status().isBadRequest());
+
+        assertSameRepositoryCount(databaseSizeBeforeTest);
+    }
+
+    @Test
+    @Transactional
+    void checkEstadoIsRequired() throws Exception {
+        long databaseSizeBeforeTest = getRepositoryCount();
+        // set the field null
+        producto.setEstado(null);
+
+        // Create the Producto, which fails.
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
+
+        restProductoMockMvc
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(productoDTO)))
             .andExpect(status().isBadRequest());
 
         assertSameRepositoryCount(databaseSizeBeforeTest);
@@ -256,8 +322,14 @@ class ProductoResourceIT {
             .andExpect(jsonPath("$.[*].nombre").value(hasItem(DEFAULT_NOMBRE)))
             .andExpect(jsonPath("$.[*].descripcion").value(hasItem(DEFAULT_DESCRIPCION)))
             .andExpect(jsonPath("$.[*].precio").value(hasItem(sameNumber(DEFAULT_PRECIO))))
+            .andExpect(jsonPath("$.[*].precioOferta").value(hasItem(sameNumber(DEFAULT_PRECIO_OFERTA))))
             .andExpect(jsonPath("$.[*].stock").value(hasItem(DEFAULT_STOCK)))
-            .andExpect(jsonPath("$.[*].activo").value(hasItem(DEFAULT_ACTIVO)));
+            .andExpect(jsonPath("$.[*].stockMinimo").value(hasItem(DEFAULT_STOCK_MINIMO)))
+            .andExpect(jsonPath("$.[*].sku").value(hasItem(DEFAULT_SKU)))
+            .andExpect(jsonPath("$.[*].imagenContentType").value(hasItem(DEFAULT_IMAGEN_CONTENT_TYPE)))
+            .andExpect(jsonPath("$.[*].imagen").value(hasItem(Base64.getEncoder().encodeToString(DEFAULT_IMAGEN))))
+            .andExpect(jsonPath("$.[*].estado").value(hasItem(DEFAULT_ESTADO.toString())))
+            .andExpect(jsonPath("$.[*].fechaIngreso").value(hasItem(DEFAULT_FECHA_INGRESO.toString())));
     }
 
     @SuppressWarnings({ "unchecked" })
@@ -292,8 +364,14 @@ class ProductoResourceIT {
             .andExpect(jsonPath("$.nombre").value(DEFAULT_NOMBRE))
             .andExpect(jsonPath("$.descripcion").value(DEFAULT_DESCRIPCION))
             .andExpect(jsonPath("$.precio").value(sameNumber(DEFAULT_PRECIO)))
+            .andExpect(jsonPath("$.precioOferta").value(sameNumber(DEFAULT_PRECIO_OFERTA)))
             .andExpect(jsonPath("$.stock").value(DEFAULT_STOCK))
-            .andExpect(jsonPath("$.activo").value(DEFAULT_ACTIVO));
+            .andExpect(jsonPath("$.stockMinimo").value(DEFAULT_STOCK_MINIMO))
+            .andExpect(jsonPath("$.sku").value(DEFAULT_SKU))
+            .andExpect(jsonPath("$.imagenContentType").value(DEFAULT_IMAGEN_CONTENT_TYPE))
+            .andExpect(jsonPath("$.imagen").value(Base64.getEncoder().encodeToString(DEFAULT_IMAGEN)))
+            .andExpect(jsonPath("$.estado").value(DEFAULT_ESTADO.toString()))
+            .andExpect(jsonPath("$.fechaIngreso").value(DEFAULT_FECHA_INGRESO.toString()));
     }
 
     @Test
@@ -486,6 +564,85 @@ class ProductoResourceIT {
 
     @Test
     @Transactional
+    void getAllProductosByPrecioOfertaIsEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where precioOferta equals to
+        defaultProductoFiltering("precioOferta.equals=" + DEFAULT_PRECIO_OFERTA, "precioOferta.equals=" + UPDATED_PRECIO_OFERTA);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByPrecioOfertaIsInShouldWork() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where precioOferta in
+        defaultProductoFiltering(
+            "precioOferta.in=" + DEFAULT_PRECIO_OFERTA + "," + UPDATED_PRECIO_OFERTA,
+            "precioOferta.in=" + UPDATED_PRECIO_OFERTA
+        );
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByPrecioOfertaIsNullOrNotNull() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where precioOferta is not null
+        defaultProductoFiltering("precioOferta.specified=true", "precioOferta.specified=false");
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByPrecioOfertaIsGreaterThanOrEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where precioOferta is greater than or equal to
+        defaultProductoFiltering(
+            "precioOferta.greaterThanOrEqual=" + DEFAULT_PRECIO_OFERTA,
+            "precioOferta.greaterThanOrEqual=" + UPDATED_PRECIO_OFERTA
+        );
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByPrecioOfertaIsLessThanOrEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where precioOferta is less than or equal to
+        defaultProductoFiltering(
+            "precioOferta.lessThanOrEqual=" + DEFAULT_PRECIO_OFERTA,
+            "precioOferta.lessThanOrEqual=" + SMALLER_PRECIO_OFERTA
+        );
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByPrecioOfertaIsLessThanSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where precioOferta is less than
+        defaultProductoFiltering("precioOferta.lessThan=" + UPDATED_PRECIO_OFERTA, "precioOferta.lessThan=" + DEFAULT_PRECIO_OFERTA);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByPrecioOfertaIsGreaterThanSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where precioOferta is greater than
+        defaultProductoFiltering("precioOferta.greaterThan=" + SMALLER_PRECIO_OFERTA, "precioOferta.greaterThan=" + DEFAULT_PRECIO_OFERTA);
+    }
+
+    @Test
+    @Transactional
     void getAllProductosByStockIsEqualToSomething() throws Exception {
         // Initialize the database
         insertedProducto = productoRepository.saveAndFlush(producto);
@@ -556,32 +713,240 @@ class ProductoResourceIT {
 
     @Test
     @Transactional
-    void getAllProductosByActivoIsEqualToSomething() throws Exception {
+    void getAllProductosByStockMinimoIsEqualToSomething() throws Exception {
         // Initialize the database
         insertedProducto = productoRepository.saveAndFlush(producto);
 
-        // Get all the productoList where activo equals to
-        defaultProductoFiltering("activo.equals=" + DEFAULT_ACTIVO, "activo.equals=" + UPDATED_ACTIVO);
+        // Get all the productoList where stockMinimo equals to
+        defaultProductoFiltering("stockMinimo.equals=" + DEFAULT_STOCK_MINIMO, "stockMinimo.equals=" + UPDATED_STOCK_MINIMO);
     }
 
     @Test
     @Transactional
-    void getAllProductosByActivoIsInShouldWork() throws Exception {
+    void getAllProductosByStockMinimoIsInShouldWork() throws Exception {
         // Initialize the database
         insertedProducto = productoRepository.saveAndFlush(producto);
 
-        // Get all the productoList where activo in
-        defaultProductoFiltering("activo.in=" + DEFAULT_ACTIVO + "," + UPDATED_ACTIVO, "activo.in=" + UPDATED_ACTIVO);
+        // Get all the productoList where stockMinimo in
+        defaultProductoFiltering(
+            "stockMinimo.in=" + DEFAULT_STOCK_MINIMO + "," + UPDATED_STOCK_MINIMO,
+            "stockMinimo.in=" + UPDATED_STOCK_MINIMO
+        );
     }
 
     @Test
     @Transactional
-    void getAllProductosByActivoIsNullOrNotNull() throws Exception {
+    void getAllProductosByStockMinimoIsNullOrNotNull() throws Exception {
         // Initialize the database
         insertedProducto = productoRepository.saveAndFlush(producto);
 
-        // Get all the productoList where activo is not null
-        defaultProductoFiltering("activo.specified=true", "activo.specified=false");
+        // Get all the productoList where stockMinimo is not null
+        defaultProductoFiltering("stockMinimo.specified=true", "stockMinimo.specified=false");
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByStockMinimoIsGreaterThanOrEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where stockMinimo is greater than or equal to
+        defaultProductoFiltering(
+            "stockMinimo.greaterThanOrEqual=" + DEFAULT_STOCK_MINIMO,
+            "stockMinimo.greaterThanOrEqual=" + UPDATED_STOCK_MINIMO
+        );
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByStockMinimoIsLessThanOrEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where stockMinimo is less than or equal to
+        defaultProductoFiltering(
+            "stockMinimo.lessThanOrEqual=" + DEFAULT_STOCK_MINIMO,
+            "stockMinimo.lessThanOrEqual=" + SMALLER_STOCK_MINIMO
+        );
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByStockMinimoIsLessThanSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where stockMinimo is less than
+        defaultProductoFiltering("stockMinimo.lessThan=" + UPDATED_STOCK_MINIMO, "stockMinimo.lessThan=" + DEFAULT_STOCK_MINIMO);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByStockMinimoIsGreaterThanSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where stockMinimo is greater than
+        defaultProductoFiltering("stockMinimo.greaterThan=" + SMALLER_STOCK_MINIMO, "stockMinimo.greaterThan=" + DEFAULT_STOCK_MINIMO);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosBySkuIsEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where sku equals to
+        defaultProductoFiltering("sku.equals=" + DEFAULT_SKU, "sku.equals=" + UPDATED_SKU);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosBySkuIsInShouldWork() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where sku in
+        defaultProductoFiltering("sku.in=" + DEFAULT_SKU + "," + UPDATED_SKU, "sku.in=" + UPDATED_SKU);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosBySkuIsNullOrNotNull() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where sku is not null
+        defaultProductoFiltering("sku.specified=true", "sku.specified=false");
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosBySkuContainsSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where sku contains
+        defaultProductoFiltering("sku.contains=" + DEFAULT_SKU, "sku.contains=" + UPDATED_SKU);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosBySkuNotContainsSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where sku does not contain
+        defaultProductoFiltering("sku.doesNotContain=" + UPDATED_SKU, "sku.doesNotContain=" + DEFAULT_SKU);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByEstadoIsEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where estado equals to
+        defaultProductoFiltering("estado.equals=" + DEFAULT_ESTADO, "estado.equals=" + UPDATED_ESTADO);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByEstadoIsInShouldWork() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where estado in
+        defaultProductoFiltering("estado.in=" + DEFAULT_ESTADO + "," + UPDATED_ESTADO, "estado.in=" + UPDATED_ESTADO);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByEstadoIsNullOrNotNull() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where estado is not null
+        defaultProductoFiltering("estado.specified=true", "estado.specified=false");
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByFechaIngresoIsEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where fechaIngreso equals to
+        defaultProductoFiltering("fechaIngreso.equals=" + DEFAULT_FECHA_INGRESO, "fechaIngreso.equals=" + UPDATED_FECHA_INGRESO);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByFechaIngresoIsInShouldWork() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where fechaIngreso in
+        defaultProductoFiltering(
+            "fechaIngreso.in=" + DEFAULT_FECHA_INGRESO + "," + UPDATED_FECHA_INGRESO,
+            "fechaIngreso.in=" + UPDATED_FECHA_INGRESO
+        );
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByFechaIngresoIsNullOrNotNull() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where fechaIngreso is not null
+        defaultProductoFiltering("fechaIngreso.specified=true", "fechaIngreso.specified=false");
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByFechaIngresoIsGreaterThanOrEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where fechaIngreso is greater than or equal to
+        defaultProductoFiltering(
+            "fechaIngreso.greaterThanOrEqual=" + DEFAULT_FECHA_INGRESO,
+            "fechaIngreso.greaterThanOrEqual=" + UPDATED_FECHA_INGRESO
+        );
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByFechaIngresoIsLessThanOrEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where fechaIngreso is less than or equal to
+        defaultProductoFiltering(
+            "fechaIngreso.lessThanOrEqual=" + DEFAULT_FECHA_INGRESO,
+            "fechaIngreso.lessThanOrEqual=" + SMALLER_FECHA_INGRESO
+        );
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByFechaIngresoIsLessThanSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where fechaIngreso is less than
+        defaultProductoFiltering("fechaIngreso.lessThan=" + UPDATED_FECHA_INGRESO, "fechaIngreso.lessThan=" + DEFAULT_FECHA_INGRESO);
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByFechaIngresoIsGreaterThanSomething() throws Exception {
+        // Initialize the database
+        insertedProducto = productoRepository.saveAndFlush(producto);
+
+        // Get all the productoList where fechaIngreso is greater than
+        defaultProductoFiltering("fechaIngreso.greaterThan=" + SMALLER_FECHA_INGRESO, "fechaIngreso.greaterThan=" + DEFAULT_FECHA_INGRESO);
     }
 
     @Test
@@ -606,6 +971,50 @@ class ProductoResourceIT {
         defaultProductoShouldNotBeFound("categoriaId.equals=" + (categoriaId + 1));
     }
 
+    @Test
+    @Transactional
+    void getAllProductosByProveedorIsEqualToSomething() throws Exception {
+        Proveedor proveedor;
+        if (TestUtil.findAll(em, Proveedor.class).isEmpty()) {
+            productoRepository.saveAndFlush(producto);
+            proveedor = ProveedorResourceIT.createEntity();
+        } else {
+            proveedor = TestUtil.findAll(em, Proveedor.class).get(0);
+        }
+        em.persist(proveedor);
+        em.flush();
+        producto.setProveedor(proveedor);
+        productoRepository.saveAndFlush(producto);
+        Long proveedorId = proveedor.getId();
+        // Get all the productoList where proveedor equals to proveedorId
+        defaultProductoShouldBeFound("proveedorId.equals=" + proveedorId);
+
+        // Get all the productoList where proveedor equals to (proveedorId + 1)
+        defaultProductoShouldNotBeFound("proveedorId.equals=" + (proveedorId + 1));
+    }
+
+    @Test
+    @Transactional
+    void getAllProductosByEtiquetaIsEqualToSomething() throws Exception {
+        Etiqueta etiqueta;
+        if (TestUtil.findAll(em, Etiqueta.class).isEmpty()) {
+            productoRepository.saveAndFlush(producto);
+            etiqueta = EtiquetaResourceIT.createEntity();
+        } else {
+            etiqueta = TestUtil.findAll(em, Etiqueta.class).get(0);
+        }
+        em.persist(etiqueta);
+        em.flush();
+        producto.addEtiqueta(etiqueta);
+        productoRepository.saveAndFlush(producto);
+        Long etiquetaId = etiqueta.getId();
+        // Get all the productoList where etiqueta equals to etiquetaId
+        defaultProductoShouldBeFound("etiquetaId.equals=" + etiquetaId);
+
+        // Get all the productoList where etiqueta equals to (etiquetaId + 1)
+        defaultProductoShouldNotBeFound("etiquetaId.equals=" + (etiquetaId + 1));
+    }
+
     private void defaultProductoFiltering(String shouldBeFound, String shouldNotBeFound) throws Exception {
         defaultProductoShouldBeFound(shouldBeFound);
         defaultProductoShouldNotBeFound(shouldNotBeFound);
@@ -623,8 +1032,14 @@ class ProductoResourceIT {
             .andExpect(jsonPath("$.[*].nombre").value(hasItem(DEFAULT_NOMBRE)))
             .andExpect(jsonPath("$.[*].descripcion").value(hasItem(DEFAULT_DESCRIPCION)))
             .andExpect(jsonPath("$.[*].precio").value(hasItem(sameNumber(DEFAULT_PRECIO))))
+            .andExpect(jsonPath("$.[*].precioOferta").value(hasItem(sameNumber(DEFAULT_PRECIO_OFERTA))))
             .andExpect(jsonPath("$.[*].stock").value(hasItem(DEFAULT_STOCK)))
-            .andExpect(jsonPath("$.[*].activo").value(hasItem(DEFAULT_ACTIVO)));
+            .andExpect(jsonPath("$.[*].stockMinimo").value(hasItem(DEFAULT_STOCK_MINIMO)))
+            .andExpect(jsonPath("$.[*].sku").value(hasItem(DEFAULT_SKU)))
+            .andExpect(jsonPath("$.[*].imagenContentType").value(hasItem(DEFAULT_IMAGEN_CONTENT_TYPE)))
+            .andExpect(jsonPath("$.[*].imagen").value(hasItem(Base64.getEncoder().encodeToString(DEFAULT_IMAGEN))))
+            .andExpect(jsonPath("$.[*].estado").value(hasItem(DEFAULT_ESTADO.toString())))
+            .andExpect(jsonPath("$.[*].fechaIngreso").value(hasItem(DEFAULT_FECHA_INGRESO.toString())));
 
         // Check, that the count call also returns 1
         restProductoMockMvc
@@ -676,14 +1091,21 @@ class ProductoResourceIT {
             .nombre(UPDATED_NOMBRE)
             .descripcion(UPDATED_DESCRIPCION)
             .precio(UPDATED_PRECIO)
+            .precioOferta(UPDATED_PRECIO_OFERTA)
             .stock(UPDATED_STOCK)
-            .activo(UPDATED_ACTIVO);
+            .stockMinimo(UPDATED_STOCK_MINIMO)
+            .sku(UPDATED_SKU)
+            .imagen(UPDATED_IMAGEN)
+            .imagenContentType(UPDATED_IMAGEN_CONTENT_TYPE)
+            .estado(UPDATED_ESTADO)
+            .fechaIngreso(UPDATED_FECHA_INGRESO);
+        ProductoDTO productoDTO = productoMapper.toDto(updatedProducto);
 
         restProductoMockMvc
             .perform(
-                put(ENTITY_API_URL_ID, updatedProducto.getId())
+                put(ENTITY_API_URL_ID, productoDTO.getId())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(om.writeValueAsBytes(updatedProducto))
+                    .content(om.writeValueAsBytes(productoDTO))
             )
             .andExpect(status().isOk());
 
@@ -698,10 +1120,15 @@ class ProductoResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         producto.setId(longCount.incrementAndGet());
 
+        // Create the Producto
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
+
         // If the entity doesn't have an ID, it will throw BadRequestAlertException
         restProductoMockMvc
             .perform(
-                put(ENTITY_API_URL_ID, producto.getId()).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(producto))
+                put(ENTITY_API_URL_ID, productoDTO.getId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(productoDTO))
             )
             .andExpect(status().isBadRequest());
 
@@ -715,12 +1142,15 @@ class ProductoResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         producto.setId(longCount.incrementAndGet());
 
+        // Create the Producto
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
+
         // If url ID doesn't match entity ID, it will throw BadRequestAlertException
         restProductoMockMvc
             .perform(
                 put(ENTITY_API_URL_ID, longCount.incrementAndGet())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(om.writeValueAsBytes(producto))
+                    .content(om.writeValueAsBytes(productoDTO))
             )
             .andExpect(status().isBadRequest());
 
@@ -734,9 +1164,12 @@ class ProductoResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         producto.setId(longCount.incrementAndGet());
 
+        // Create the Producto
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
+
         // If url ID doesn't match entity ID, it will throw BadRequestAlertException
         restProductoMockMvc
-            .perform(put(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(producto)))
+            .perform(put(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(productoDTO)))
             .andExpect(status().isMethodNotAllowed());
 
         // Validate the Producto in the database
@@ -755,7 +1188,14 @@ class ProductoResourceIT {
         Producto partialUpdatedProducto = new Producto();
         partialUpdatedProducto.setId(producto.getId());
 
-        partialUpdatedProducto.nombre(UPDATED_NOMBRE).stock(UPDATED_STOCK);
+        partialUpdatedProducto
+            .nombre(UPDATED_NOMBRE)
+            .precioOferta(UPDATED_PRECIO_OFERTA)
+            .stockMinimo(UPDATED_STOCK_MINIMO)
+            .imagen(UPDATED_IMAGEN)
+            .imagenContentType(UPDATED_IMAGEN_CONTENT_TYPE)
+            .estado(UPDATED_ESTADO)
+            .fechaIngreso(UPDATED_FECHA_INGRESO);
 
         restProductoMockMvc
             .perform(
@@ -787,8 +1227,14 @@ class ProductoResourceIT {
             .nombre(UPDATED_NOMBRE)
             .descripcion(UPDATED_DESCRIPCION)
             .precio(UPDATED_PRECIO)
+            .precioOferta(UPDATED_PRECIO_OFERTA)
             .stock(UPDATED_STOCK)
-            .activo(UPDATED_ACTIVO);
+            .stockMinimo(UPDATED_STOCK_MINIMO)
+            .sku(UPDATED_SKU)
+            .imagen(UPDATED_IMAGEN)
+            .imagenContentType(UPDATED_IMAGEN_CONTENT_TYPE)
+            .estado(UPDATED_ESTADO)
+            .fechaIngreso(UPDATED_FECHA_INGRESO);
 
         restProductoMockMvc
             .perform(
@@ -810,12 +1256,15 @@ class ProductoResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         producto.setId(longCount.incrementAndGet());
 
+        // Create the Producto
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
+
         // If the entity doesn't have an ID, it will throw BadRequestAlertException
         restProductoMockMvc
             .perform(
-                patch(ENTITY_API_URL_ID, producto.getId())
+                patch(ENTITY_API_URL_ID, productoDTO.getId())
                     .contentType("application/merge-patch+json")
-                    .content(om.writeValueAsBytes(producto))
+                    .content(om.writeValueAsBytes(productoDTO))
             )
             .andExpect(status().isBadRequest());
 
@@ -829,12 +1278,15 @@ class ProductoResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         producto.setId(longCount.incrementAndGet());
 
+        // Create the Producto
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
+
         // If url ID doesn't match entity ID, it will throw BadRequestAlertException
         restProductoMockMvc
             .perform(
                 patch(ENTITY_API_URL_ID, longCount.incrementAndGet())
                     .contentType("application/merge-patch+json")
-                    .content(om.writeValueAsBytes(producto))
+                    .content(om.writeValueAsBytes(productoDTO))
             )
             .andExpect(status().isBadRequest());
 
@@ -848,9 +1300,12 @@ class ProductoResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         producto.setId(longCount.incrementAndGet());
 
+        // Create the Producto
+        ProductoDTO productoDTO = productoMapper.toDto(producto);
+
         // If url ID doesn't match entity ID, it will throw BadRequestAlertException
         restProductoMockMvc
-            .perform(patch(ENTITY_API_URL).contentType("application/merge-patch+json").content(om.writeValueAsBytes(producto)))
+            .perform(patch(ENTITY_API_URL).contentType("application/merge-patch+json").content(om.writeValueAsBytes(productoDTO)))
             .andExpect(status().isMethodNotAllowed());
 
         // Validate the Producto in the database

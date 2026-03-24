@@ -11,6 +11,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mycompany.myapp.IntegrationTest;
 import com.mycompany.myapp.domain.Categoria;
 import com.mycompany.myapp.repository.CategoriaRepository;
+import com.mycompany.myapp.service.dto.CategoriaDTO;
+import com.mycompany.myapp.service.mapper.CategoriaMapper;
 import jakarta.persistence.EntityManager;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicLong;
@@ -38,6 +40,12 @@ class CategoriaResourceIT {
     private static final String DEFAULT_DESCRIPCION = "AAAAAAAAAA";
     private static final String UPDATED_DESCRIPCION = "BBBBBBBBBB";
 
+    private static final String DEFAULT_ICONO = "AAAAAAAAAA";
+    private static final String UPDATED_ICONO = "BBBBBBBBBB";
+
+    private static final Boolean DEFAULT_ACTIVO = false;
+    private static final Boolean UPDATED_ACTIVO = true;
+
     private static final String ENTITY_API_URL = "/api/categorias";
     private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{id}";
 
@@ -49,6 +57,9 @@ class CategoriaResourceIT {
 
     @Autowired
     private CategoriaRepository categoriaRepository;
+
+    @Autowired
+    private CategoriaMapper categoriaMapper;
 
     @Autowired
     private EntityManager em;
@@ -67,7 +78,7 @@ class CategoriaResourceIT {
      * if they test an entity which requires the current entity.
      */
     public static Categoria createEntity() {
-        return new Categoria().nombre(DEFAULT_NOMBRE).descripcion(DEFAULT_DESCRIPCION);
+        return new Categoria().nombre(DEFAULT_NOMBRE).descripcion(DEFAULT_DESCRIPCION).icono(DEFAULT_ICONO).activo(DEFAULT_ACTIVO);
     }
 
     /**
@@ -77,7 +88,7 @@ class CategoriaResourceIT {
      * if they test an entity which requires the current entity.
      */
     public static Categoria createUpdatedEntity() {
-        return new Categoria().nombre(UPDATED_NOMBRE).descripcion(UPDATED_DESCRIPCION);
+        return new Categoria().nombre(UPDATED_NOMBRE).descripcion(UPDATED_DESCRIPCION).icono(UPDATED_ICONO).activo(UPDATED_ACTIVO);
     }
 
     @BeforeEach
@@ -98,18 +109,20 @@ class CategoriaResourceIT {
     void createCategoria() throws Exception {
         long databaseSizeBeforeCreate = getRepositoryCount();
         // Create the Categoria
-        var returnedCategoria = om.readValue(
+        CategoriaDTO categoriaDTO = categoriaMapper.toDto(categoria);
+        var returnedCategoriaDTO = om.readValue(
             restCategoriaMockMvc
-                .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(categoria)))
+                .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(categoriaDTO)))
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
                 .getContentAsString(),
-            Categoria.class
+            CategoriaDTO.class
         );
 
         // Validate the Categoria in the database
         assertIncrementedRepositoryCount(databaseSizeBeforeCreate);
+        var returnedCategoria = categoriaMapper.toEntity(returnedCategoriaDTO);
         assertCategoriaUpdatableFieldsEquals(returnedCategoria, getPersistedCategoria(returnedCategoria));
 
         insertedCategoria = returnedCategoria;
@@ -120,12 +133,13 @@ class CategoriaResourceIT {
     void createCategoriaWithExistingId() throws Exception {
         // Create the Categoria with an existing ID
         categoria.setId(1L);
+        CategoriaDTO categoriaDTO = categoriaMapper.toDto(categoria);
 
         long databaseSizeBeforeCreate = getRepositoryCount();
 
         // An entity with an existing ID cannot be created, so this API call must fail
         restCategoriaMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(categoria)))
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(categoriaDTO)))
             .andExpect(status().isBadRequest());
 
         // Validate the Categoria in the database
@@ -140,9 +154,10 @@ class CategoriaResourceIT {
         categoria.setNombre(null);
 
         // Create the Categoria, which fails.
+        CategoriaDTO categoriaDTO = categoriaMapper.toDto(categoria);
 
         restCategoriaMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(categoria)))
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(categoriaDTO)))
             .andExpect(status().isBadRequest());
 
         assertSameRepositoryCount(databaseSizeBeforeTest);
@@ -161,7 +176,9 @@ class CategoriaResourceIT {
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
             .andExpect(jsonPath("$.[*].id").value(hasItem(categoria.getId().intValue())))
             .andExpect(jsonPath("$.[*].nombre").value(hasItem(DEFAULT_NOMBRE)))
-            .andExpect(jsonPath("$.[*].descripcion").value(hasItem(DEFAULT_DESCRIPCION)));
+            .andExpect(jsonPath("$.[*].descripcion").value(hasItem(DEFAULT_DESCRIPCION)))
+            .andExpect(jsonPath("$.[*].icono").value(hasItem(DEFAULT_ICONO)))
+            .andExpect(jsonPath("$.[*].activo").value(hasItem(DEFAULT_ACTIVO)));
     }
 
     @Test
@@ -177,7 +194,253 @@ class CategoriaResourceIT {
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
             .andExpect(jsonPath("$.id").value(categoria.getId().intValue()))
             .andExpect(jsonPath("$.nombre").value(DEFAULT_NOMBRE))
-            .andExpect(jsonPath("$.descripcion").value(DEFAULT_DESCRIPCION));
+            .andExpect(jsonPath("$.descripcion").value(DEFAULT_DESCRIPCION))
+            .andExpect(jsonPath("$.icono").value(DEFAULT_ICONO))
+            .andExpect(jsonPath("$.activo").value(DEFAULT_ACTIVO));
+    }
+
+    @Test
+    @Transactional
+    void getCategoriasByIdFiltering() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        Long id = categoria.getId();
+
+        defaultCategoriaFiltering("id.equals=" + id, "id.notEquals=" + id);
+
+        defaultCategoriaFiltering("id.greaterThanOrEqual=" + id, "id.greaterThan=" + id);
+
+        defaultCategoriaFiltering("id.lessThanOrEqual=" + id, "id.lessThan=" + id);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByNombreIsEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where nombre equals to
+        defaultCategoriaFiltering("nombre.equals=" + DEFAULT_NOMBRE, "nombre.equals=" + UPDATED_NOMBRE);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByNombreIsInShouldWork() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where nombre in
+        defaultCategoriaFiltering("nombre.in=" + DEFAULT_NOMBRE + "," + UPDATED_NOMBRE, "nombre.in=" + UPDATED_NOMBRE);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByNombreIsNullOrNotNull() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where nombre is not null
+        defaultCategoriaFiltering("nombre.specified=true", "nombre.specified=false");
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByNombreContainsSomething() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where nombre contains
+        defaultCategoriaFiltering("nombre.contains=" + DEFAULT_NOMBRE, "nombre.contains=" + UPDATED_NOMBRE);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByNombreNotContainsSomething() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where nombre does not contain
+        defaultCategoriaFiltering("nombre.doesNotContain=" + UPDATED_NOMBRE, "nombre.doesNotContain=" + DEFAULT_NOMBRE);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByDescripcionIsEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where descripcion equals to
+        defaultCategoriaFiltering("descripcion.equals=" + DEFAULT_DESCRIPCION, "descripcion.equals=" + UPDATED_DESCRIPCION);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByDescripcionIsInShouldWork() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where descripcion in
+        defaultCategoriaFiltering(
+            "descripcion.in=" + DEFAULT_DESCRIPCION + "," + UPDATED_DESCRIPCION,
+            "descripcion.in=" + UPDATED_DESCRIPCION
+        );
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByDescripcionIsNullOrNotNull() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where descripcion is not null
+        defaultCategoriaFiltering("descripcion.specified=true", "descripcion.specified=false");
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByDescripcionContainsSomething() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where descripcion contains
+        defaultCategoriaFiltering("descripcion.contains=" + DEFAULT_DESCRIPCION, "descripcion.contains=" + UPDATED_DESCRIPCION);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByDescripcionNotContainsSomething() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where descripcion does not contain
+        defaultCategoriaFiltering("descripcion.doesNotContain=" + UPDATED_DESCRIPCION, "descripcion.doesNotContain=" + DEFAULT_DESCRIPCION);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByIconoIsEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where icono equals to
+        defaultCategoriaFiltering("icono.equals=" + DEFAULT_ICONO, "icono.equals=" + UPDATED_ICONO);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByIconoIsInShouldWork() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where icono in
+        defaultCategoriaFiltering("icono.in=" + DEFAULT_ICONO + "," + UPDATED_ICONO, "icono.in=" + UPDATED_ICONO);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByIconoIsNullOrNotNull() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where icono is not null
+        defaultCategoriaFiltering("icono.specified=true", "icono.specified=false");
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByIconoContainsSomething() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where icono contains
+        defaultCategoriaFiltering("icono.contains=" + DEFAULT_ICONO, "icono.contains=" + UPDATED_ICONO);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByIconoNotContainsSomething() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where icono does not contain
+        defaultCategoriaFiltering("icono.doesNotContain=" + UPDATED_ICONO, "icono.doesNotContain=" + DEFAULT_ICONO);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByActivoIsEqualToSomething() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where activo equals to
+        defaultCategoriaFiltering("activo.equals=" + DEFAULT_ACTIVO, "activo.equals=" + UPDATED_ACTIVO);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByActivoIsInShouldWork() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where activo in
+        defaultCategoriaFiltering("activo.in=" + DEFAULT_ACTIVO + "," + UPDATED_ACTIVO, "activo.in=" + UPDATED_ACTIVO);
+    }
+
+    @Test
+    @Transactional
+    void getAllCategoriasByActivoIsNullOrNotNull() throws Exception {
+        // Initialize the database
+        insertedCategoria = categoriaRepository.saveAndFlush(categoria);
+
+        // Get all the categoriaList where activo is not null
+        defaultCategoriaFiltering("activo.specified=true", "activo.specified=false");
+    }
+
+    private void defaultCategoriaFiltering(String shouldBeFound, String shouldNotBeFound) throws Exception {
+        defaultCategoriaShouldBeFound(shouldBeFound);
+        defaultCategoriaShouldNotBeFound(shouldNotBeFound);
+    }
+
+    /**
+     * Executes the search, and checks that the default entity is returned.
+     */
+    private void defaultCategoriaShouldBeFound(String filter) throws Exception {
+        restCategoriaMockMvc
+            .perform(get(ENTITY_API_URL + "?sort=id,desc&" + filter))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(jsonPath("$.[*].id").value(hasItem(categoria.getId().intValue())))
+            .andExpect(jsonPath("$.[*].nombre").value(hasItem(DEFAULT_NOMBRE)))
+            .andExpect(jsonPath("$.[*].descripcion").value(hasItem(DEFAULT_DESCRIPCION)))
+            .andExpect(jsonPath("$.[*].icono").value(hasItem(DEFAULT_ICONO)))
+            .andExpect(jsonPath("$.[*].activo").value(hasItem(DEFAULT_ACTIVO)));
+
+        // Check, that the count call also returns 1
+        restCategoriaMockMvc
+            .perform(get(ENTITY_API_URL + "/count?sort=id,desc&" + filter))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(content().string("1"));
+    }
+
+    /**
+     * Executes the search, and checks that the default entity is not returned.
+     */
+    private void defaultCategoriaShouldNotBeFound(String filter) throws Exception {
+        restCategoriaMockMvc
+            .perform(get(ENTITY_API_URL + "?sort=id,desc&" + filter))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(jsonPath("$").isArray())
+            .andExpect(jsonPath("$").isEmpty());
+
+        // Check, that the count call also returns 0
+        restCategoriaMockMvc
+            .perform(get(ENTITY_API_URL + "/count?sort=id,desc&" + filter))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(content().string("0"));
     }
 
     @Test
@@ -199,13 +462,14 @@ class CategoriaResourceIT {
         Categoria updatedCategoria = categoriaRepository.findById(categoria.getId()).orElseThrow();
         // Disconnect from session so that the updates on updatedCategoria are not directly saved in db
         em.detach(updatedCategoria);
-        updatedCategoria.nombre(UPDATED_NOMBRE).descripcion(UPDATED_DESCRIPCION);
+        updatedCategoria.nombre(UPDATED_NOMBRE).descripcion(UPDATED_DESCRIPCION).icono(UPDATED_ICONO).activo(UPDATED_ACTIVO);
+        CategoriaDTO categoriaDTO = categoriaMapper.toDto(updatedCategoria);
 
         restCategoriaMockMvc
             .perform(
-                put(ENTITY_API_URL_ID, updatedCategoria.getId())
+                put(ENTITY_API_URL_ID, categoriaDTO.getId())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(om.writeValueAsBytes(updatedCategoria))
+                    .content(om.writeValueAsBytes(categoriaDTO))
             )
             .andExpect(status().isOk());
 
@@ -220,10 +484,15 @@ class CategoriaResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         categoria.setId(longCount.incrementAndGet());
 
+        // Create the Categoria
+        CategoriaDTO categoriaDTO = categoriaMapper.toDto(categoria);
+
         // If the entity doesn't have an ID, it will throw BadRequestAlertException
         restCategoriaMockMvc
             .perform(
-                put(ENTITY_API_URL_ID, categoria.getId()).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(categoria))
+                put(ENTITY_API_URL_ID, categoriaDTO.getId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(categoriaDTO))
             )
             .andExpect(status().isBadRequest());
 
@@ -237,12 +506,15 @@ class CategoriaResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         categoria.setId(longCount.incrementAndGet());
 
+        // Create the Categoria
+        CategoriaDTO categoriaDTO = categoriaMapper.toDto(categoria);
+
         // If url ID doesn't match entity ID, it will throw BadRequestAlertException
         restCategoriaMockMvc
             .perform(
                 put(ENTITY_API_URL_ID, longCount.incrementAndGet())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content(om.writeValueAsBytes(categoria))
+                    .content(om.writeValueAsBytes(categoriaDTO))
             )
             .andExpect(status().isBadRequest());
 
@@ -256,9 +528,12 @@ class CategoriaResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         categoria.setId(longCount.incrementAndGet());
 
+        // Create the Categoria
+        CategoriaDTO categoriaDTO = categoriaMapper.toDto(categoria);
+
         // If url ID doesn't match entity ID, it will throw BadRequestAlertException
         restCategoriaMockMvc
-            .perform(put(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(categoria)))
+            .perform(put(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(categoriaDTO)))
             .andExpect(status().isMethodNotAllowed());
 
         // Validate the Categoria in the database
@@ -277,7 +552,7 @@ class CategoriaResourceIT {
         Categoria partialUpdatedCategoria = new Categoria();
         partialUpdatedCategoria.setId(categoria.getId());
 
-        partialUpdatedCategoria.nombre(UPDATED_NOMBRE).descripcion(UPDATED_DESCRIPCION);
+        partialUpdatedCategoria.nombre(UPDATED_NOMBRE).descripcion(UPDATED_DESCRIPCION).icono(UPDATED_ICONO).activo(UPDATED_ACTIVO);
 
         restCategoriaMockMvc
             .perform(
@@ -308,7 +583,7 @@ class CategoriaResourceIT {
         Categoria partialUpdatedCategoria = new Categoria();
         partialUpdatedCategoria.setId(categoria.getId());
 
-        partialUpdatedCategoria.nombre(UPDATED_NOMBRE).descripcion(UPDATED_DESCRIPCION);
+        partialUpdatedCategoria.nombre(UPDATED_NOMBRE).descripcion(UPDATED_DESCRIPCION).icono(UPDATED_ICONO).activo(UPDATED_ACTIVO);
 
         restCategoriaMockMvc
             .perform(
@@ -330,12 +605,15 @@ class CategoriaResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         categoria.setId(longCount.incrementAndGet());
 
+        // Create the Categoria
+        CategoriaDTO categoriaDTO = categoriaMapper.toDto(categoria);
+
         // If the entity doesn't have an ID, it will throw BadRequestAlertException
         restCategoriaMockMvc
             .perform(
-                patch(ENTITY_API_URL_ID, categoria.getId())
+                patch(ENTITY_API_URL_ID, categoriaDTO.getId())
                     .contentType("application/merge-patch+json")
-                    .content(om.writeValueAsBytes(categoria))
+                    .content(om.writeValueAsBytes(categoriaDTO))
             )
             .andExpect(status().isBadRequest());
 
@@ -349,12 +627,15 @@ class CategoriaResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         categoria.setId(longCount.incrementAndGet());
 
+        // Create the Categoria
+        CategoriaDTO categoriaDTO = categoriaMapper.toDto(categoria);
+
         // If url ID doesn't match entity ID, it will throw BadRequestAlertException
         restCategoriaMockMvc
             .perform(
                 patch(ENTITY_API_URL_ID, longCount.incrementAndGet())
                     .contentType("application/merge-patch+json")
-                    .content(om.writeValueAsBytes(categoria))
+                    .content(om.writeValueAsBytes(categoriaDTO))
             )
             .andExpect(status().isBadRequest());
 
@@ -368,9 +649,12 @@ class CategoriaResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         categoria.setId(longCount.incrementAndGet());
 
+        // Create the Categoria
+        CategoriaDTO categoriaDTO = categoriaMapper.toDto(categoria);
+
         // If url ID doesn't match entity ID, it will throw BadRequestAlertException
         restCategoriaMockMvc
-            .perform(patch(ENTITY_API_URL).contentType("application/merge-patch+json").content(om.writeValueAsBytes(categoria)))
+            .perform(patch(ENTITY_API_URL).contentType("application/merge-patch+json").content(om.writeValueAsBytes(categoriaDTO)))
             .andExpect(status().isMethodNotAllowed());
 
         // Validate the Categoria in the database

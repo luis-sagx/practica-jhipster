@@ -1,7 +1,10 @@
 package com.mycompany.myapp.web.rest;
 
-import com.mycompany.myapp.domain.Categoria;
 import com.mycompany.myapp.repository.CategoriaRepository;
+import com.mycompany.myapp.service.CategoriaQueryService;
+import com.mycompany.myapp.service.CategoriaService;
+import com.mycompany.myapp.service.criteria.CategoriaCriteria;
+import com.mycompany.myapp.service.dto.CategoriaDTO;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -10,7 +13,6 @@ import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,7 +20,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tech.jhipster.web.util.HeaderUtil;
@@ -30,7 +31,6 @@ import tech.jhipster.web.util.ResponseUtil;
  */
 @RestController
 @RequestMapping("/api/categorias")
-@Transactional
 public class CategoriaResource {
 
     private static final Logger LOG = LoggerFactory.getLogger(CategoriaResource.class);
@@ -40,51 +40,61 @@ public class CategoriaResource {
     @Value("${jhipster.clientApp.name:jhipsterejm}")
     private String applicationName;
 
+    private final CategoriaService categoriaService;
+
     private final CategoriaRepository categoriaRepository;
 
-    public CategoriaResource(CategoriaRepository categoriaRepository) {
+    private final CategoriaQueryService categoriaQueryService;
+
+    public CategoriaResource(
+        CategoriaService categoriaService,
+        CategoriaRepository categoriaRepository,
+        CategoriaQueryService categoriaQueryService
+    ) {
+        this.categoriaService = categoriaService;
         this.categoriaRepository = categoriaRepository;
+        this.categoriaQueryService = categoriaQueryService;
     }
 
     /**
      * {@code POST  /categorias} : Create a new categoria.
      *
-     * @param categoria the categoria to create.
-     * @return the {@link ResponseEntity} with status {@code 201 (Created)} and with body the new categoria, or with status {@code 400 (Bad Request)} if the categoria has already an ID.
+     * @param categoriaDTO the categoriaDTO to create.
+     * @return the {@link ResponseEntity} with status {@code 201 (Created)} and with body the new categoriaDTO, or with status {@code 400 (Bad Request)} if the categoria has already an ID.
      * @throws URISyntaxException if the Location URI syntax is incorrect.
      */
     @PostMapping("")
-    public ResponseEntity<Categoria> createCategoria(@Valid @RequestBody Categoria categoria) throws URISyntaxException {
-        LOG.debug("REST request to save Categoria : {}", categoria);
-        if (categoria.getId() != null) {
+    public ResponseEntity<CategoriaDTO> createCategoria(@Valid @RequestBody CategoriaDTO categoriaDTO) throws URISyntaxException {
+        LOG.debug("REST request to save Categoria : {}", categoriaDTO);
+        if (categoriaDTO.getId() != null) {
             throw new BadRequestAlertException("A new categoria cannot already have an ID", ENTITY_NAME, "idexists");
         }
-        categoria = categoriaRepository.save(categoria);
-        return ResponseEntity.created(new URI("/api/categorias/" + categoria.getId()))
-            .headers(HeaderUtil.createEntityCreationAlert(applicationName, false, ENTITY_NAME, categoria.getId().toString()))
-            .body(categoria);
+        categoriaDTO = categoriaService.save(categoriaDTO);
+        return ResponseEntity.created(new URI("/api/categorias/" + categoriaDTO.getId()))
+            .headers(HeaderUtil.createEntityCreationAlert(applicationName, false, ENTITY_NAME, categoriaDTO.getId().toString()))
+            .body(categoriaDTO);
     }
 
     /**
      * {@code PUT  /categorias/:id} : Updates an existing categoria.
      *
-     * @param id the id of the categoria to save.
-     * @param categoria the categoria to update.
-     * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the updated categoria,
-     * or with status {@code 400 (Bad Request)} if the categoria is not valid,
-     * or with status {@code 500 (Internal Server Error)} if the categoria couldn't be updated.
+     * @param id the id of the categoriaDTO to save.
+     * @param categoriaDTO the categoriaDTO to update.
+     * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the updated categoriaDTO,
+     * or with status {@code 400 (Bad Request)} if the categoriaDTO is not valid,
+     * or with status {@code 500 (Internal Server Error)} if the categoriaDTO couldn't be updated.
      * @throws URISyntaxException if the Location URI syntax is incorrect.
      */
     @PutMapping("/{id}")
-    public ResponseEntity<Categoria> updateCategoria(
+    public ResponseEntity<CategoriaDTO> updateCategoria(
         @PathVariable(value = "id", required = false) final Long id,
-        @Valid @RequestBody Categoria categoria
+        @Valid @RequestBody CategoriaDTO categoriaDTO
     ) throws URISyntaxException {
-        LOG.debug("REST request to update Categoria : {}, {}", id, categoria);
-        if (categoria.getId() == null) {
+        LOG.debug("REST request to update Categoria : {}, {}", id, categoriaDTO);
+        if (categoriaDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
         }
-        if (!Objects.equals(id, categoria.getId())) {
+        if (!Objects.equals(id, categoriaDTO.getId())) {
             throw new BadRequestAlertException("Invalid ID", ENTITY_NAME, "idinvalid");
         }
 
@@ -92,33 +102,33 @@ public class CategoriaResource {
             throw new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound");
         }
 
-        categoria = categoriaRepository.save(categoria);
+        categoriaDTO = categoriaService.update(categoriaDTO);
         return ResponseEntity.ok()
-            .headers(HeaderUtil.createEntityUpdateAlert(applicationName, false, ENTITY_NAME, categoria.getId().toString()))
-            .body(categoria);
+            .headers(HeaderUtil.createEntityUpdateAlert(applicationName, false, ENTITY_NAME, categoriaDTO.getId().toString()))
+            .body(categoriaDTO);
     }
 
     /**
      * {@code PATCH  /categorias/:id} : Partial updates given fields of an existing categoria, field will ignore if it is null
      *
-     * @param id the id of the categoria to save.
-     * @param categoria the categoria to update.
-     * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the updated categoria,
-     * or with status {@code 400 (Bad Request)} if the categoria is not valid,
-     * or with status {@code 404 (Not Found)} if the categoria is not found,
-     * or with status {@code 500 (Internal Server Error)} if the categoria couldn't be updated.
+     * @param id the id of the categoriaDTO to save.
+     * @param categoriaDTO the categoriaDTO to update.
+     * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the updated categoriaDTO,
+     * or with status {@code 400 (Bad Request)} if the categoriaDTO is not valid,
+     * or with status {@code 404 (Not Found)} if the categoriaDTO is not found,
+     * or with status {@code 500 (Internal Server Error)} if the categoriaDTO couldn't be updated.
      * @throws URISyntaxException if the Location URI syntax is incorrect.
      */
     @PatchMapping(value = "/{id}", consumes = { "application/json", "application/merge-patch+json" })
-    public ResponseEntity<Categoria> partialUpdateCategoria(
+    public ResponseEntity<CategoriaDTO> partialUpdateCategoria(
         @PathVariable(value = "id", required = false) final Long id,
-        @NotNull @RequestBody Categoria categoria
+        @NotNull @RequestBody CategoriaDTO categoriaDTO
     ) throws URISyntaxException {
-        LOG.debug("REST request to partial update Categoria partially : {}, {}", id, categoria);
-        if (categoria.getId() == null) {
+        LOG.debug("REST request to partial update Categoria partially : {}, {}", id, categoriaDTO);
+        if (categoriaDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
         }
-        if (!Objects.equals(id, categoria.getId())) {
+        if (!Objects.equals(id, categoriaDTO.getId())) {
             throw new BadRequestAlertException("Invalid ID", ENTITY_NAME, "idinvalid");
         }
 
@@ -126,19 +136,11 @@ public class CategoriaResource {
             throw new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound");
         }
 
-        Optional<Categoria> result = categoriaRepository
-            .findById(categoria.getId())
-            .map(existingCategoria -> {
-                updateIfPresent(existingCategoria::setNombre, categoria.getNombre());
-                updateIfPresent(existingCategoria::setDescripcion, categoria.getDescripcion());
-
-                return existingCategoria;
-            })
-            .map(categoriaRepository::save);
+        Optional<CategoriaDTO> result = categoriaService.partialUpdate(categoriaDTO);
 
         return ResponseUtil.wrapOrNotFound(
             result,
-            HeaderUtil.createEntityUpdateAlert(applicationName, false, ENTITY_NAME, categoria.getId().toString())
+            HeaderUtil.createEntityUpdateAlert(applicationName, false, ENTITY_NAME, categoriaDTO.getId().toString())
         );
     }
 
@@ -146,47 +148,58 @@ public class CategoriaResource {
      * {@code GET  /categorias} : get all the Categorias.
      *
      * @param pageable the pagination information.
+     * @param criteria the criteria which the requested entities should match.
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and the list of Categorias in body.
      */
     @GetMapping("")
-    public ResponseEntity<List<Categoria>> getAllCategorias(@org.springdoc.core.annotations.ParameterObject Pageable pageable) {
-        LOG.debug("REST request to get a page of Categorias");
-        Page<Categoria> page = categoriaRepository.findAll(pageable);
+    public ResponseEntity<List<CategoriaDTO>> getAllCategorias(
+        CategoriaCriteria criteria,
+        @org.springdoc.core.annotations.ParameterObject Pageable pageable
+    ) {
+        LOG.debug("REST request to get Categorias by criteria: {}", criteria);
+
+        Page<CategoriaDTO> page = categoriaQueryService.findByCriteria(criteria, pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }
 
     /**
+     * {@code GET  /categorias/count} : count all the categorias.
+     *
+     * @param criteria the criteria which the requested entities should match.
+     * @return the {@link ResponseEntity} with status {@code 200 (OK)} and the count in body.
+     */
+    @GetMapping("/count")
+    public ResponseEntity<Long> countCategorias(CategoriaCriteria criteria) {
+        LOG.debug("REST request to count Categorias by criteria: {}", criteria);
+        return ResponseEntity.ok().body(categoriaQueryService.countByCriteria(criteria));
+    }
+
+    /**
      * {@code GET  /categorias/:id} : get the "id" categoria.
      *
-     * @param id the id of the categoria to retrieve.
-     * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the categoria, or with status {@code 404 (Not Found)}.
+     * @param id the id of the categoriaDTO to retrieve.
+     * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the categoriaDTO, or with status {@code 404 (Not Found)}.
      */
     @GetMapping("/{id}")
-    public ResponseEntity<Categoria> getCategoria(@PathVariable("id") Long id) {
+    public ResponseEntity<CategoriaDTO> getCategoria(@PathVariable("id") Long id) {
         LOG.debug("REST request to get Categoria : {}", id);
-        Optional<Categoria> categoria = categoriaRepository.findById(id);
-        return ResponseUtil.wrapOrNotFound(categoria);
+        Optional<CategoriaDTO> categoriaDTO = categoriaService.findOne(id);
+        return ResponseUtil.wrapOrNotFound(categoriaDTO);
     }
 
     /**
      * {@code DELETE  /categorias/:id} : delete the "id" categoria.
      *
-     * @param id the id of the categoria to delete.
+     * @param id the id of the categoriaDTO to delete.
      * @return the {@link ResponseEntity} with status {@code 204 (NO_CONTENT)}.
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteCategoria(@PathVariable("id") Long id) {
         LOG.debug("REST request to delete Categoria : {}", id);
-        categoriaRepository.deleteById(id);
+        categoriaService.delete(id);
         return ResponseEntity.noContent()
             .headers(HeaderUtil.createEntityDeletionAlert(applicationName, false, ENTITY_NAME, id.toString()))
             .build();
-    }
-
-    private <T> void updateIfPresent(Consumer<T> setter, T value) {
-        if (value != null) {
-            setter.accept(value);
-        }
     }
 }

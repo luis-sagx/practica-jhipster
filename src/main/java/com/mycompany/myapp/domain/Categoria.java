@@ -34,6 +34,13 @@ public class Categoria implements Serializable {
     @Column(name = "descripcion", length = 200)
     private String descripcion;
 
+    @Size(max = 50)
+    @Column(name = "icono", length = 50)
+    private String icono;
+
+    @Column(name = "activo")
+    private Boolean activo;
+
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
     public Long getId() {
@@ -75,6 +82,32 @@ public class Categoria implements Serializable {
         this.descripcion = descripcion;
     }
 
+    public String getIcono() {
+        return this.icono;
+    }
+
+    public Categoria icono(String icono) {
+        this.setIcono(icono);
+        return this;
+    }
+
+    public void setIcono(String icono) {
+        this.icono = icono;
+    }
+
+    public Boolean getActivo() {
+        return this.activo;
+    }
+
+    public Categoria activo(Boolean activo) {
+        this.setActivo(activo);
+        return this;
+    }
+
+    public void setActivo(Boolean activo) {
+        this.activo = activo;
+    }
+
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here
 
     @Override
@@ -101,6 +134,8 @@ public class Categoria implements Serializable {
             "id=" + getId() +
             ", nombre='" + getNombre() + "'" +
             ", descripcion='" + getDescripcion() + "'" +
+            ", icono='" + getIcono() + "'" +
+            ", activo='" + getActivo() + "'" +
             "}";
     }
 }

@@ -2,8 +2,9 @@ package com.mycompany.myapp.service;
 
 import com.mycompany.myapp.domain.Producto;
 import com.mycompany.myapp.repository.ProductoRepository;
+import com.mycompany.myapp.service.dto.ProductoDTO;
+import com.mycompany.myapp.service.mapper.ProductoMapper;
 import java.util.Optional;
-import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -22,53 +23,57 @@ public class ProductoService {
 
     private final ProductoRepository productoRepository;
 
-    public ProductoService(ProductoRepository productoRepository) {
+    private final ProductoMapper productoMapper;
+
+    public ProductoService(ProductoRepository productoRepository, ProductoMapper productoMapper) {
         this.productoRepository = productoRepository;
+        this.productoMapper = productoMapper;
     }
 
     /**
      * Save a producto.
      *
-     * @param producto the entity to save.
+     * @param productoDTO the entity to save.
      * @return the persisted entity.
      */
-    public Producto save(Producto producto) {
-        LOG.debug("Request to save Producto : {}", producto);
-        return productoRepository.save(producto);
+    public ProductoDTO save(ProductoDTO productoDTO) {
+        LOG.debug("Request to save Producto : {}", productoDTO);
+        Producto producto = productoMapper.toEntity(productoDTO);
+        producto = productoRepository.save(producto);
+        return productoMapper.toDto(producto);
     }
 
     /**
      * Update a producto.
      *
-     * @param producto the entity to save.
+     * @param productoDTO the entity to save.
      * @return the persisted entity.
      */
-    public Producto update(Producto producto) {
-        LOG.debug("Request to update Producto : {}", producto);
-        return productoRepository.save(producto);
+    public ProductoDTO update(ProductoDTO productoDTO) {
+        LOG.debug("Request to update Producto : {}", productoDTO);
+        Producto producto = productoMapper.toEntity(productoDTO);
+        producto = productoRepository.save(producto);
+        return productoMapper.toDto(producto);
     }
 
     /**
      * Partially update a producto.
      *
-     * @param producto the entity to update partially.
+     * @param productoDTO the entity to update partially.
      * @return the persisted entity.
      */
-    public Optional<Producto> partialUpdate(Producto producto) {
-        LOG.debug("Request to partially update Producto : {}", producto);
+    public Optional<ProductoDTO> partialUpdate(ProductoDTO productoDTO) {
+        LOG.debug("Request to partially update Producto : {}", productoDTO);
 
         return productoRepository
-            .findById(producto.getId())
+            .findById(productoDTO.getId())
             .map(existingProducto -> {
-                updateIfPresent(existingProducto::setNombre, producto.getNombre());
-                updateIfPresent(existingProducto::setDescripcion, producto.getDescripcion());
-                updateIfPresent(existingProducto::setPrecio, producto.getPrecio());
-                updateIfPresent(existingProducto::setStock, producto.getStock());
-                updateIfPresent(existingProducto::setActivo, producto.getActivo());
+                productoMapper.partialUpdate(existingProducto, productoDTO);
 
                 return existingProducto;
             })
-            .map(productoRepository::save);
+            .map(productoRepository::save)
+            .map(productoMapper::toDto);
     }
 
     /**
@@ -76,8 +81,8 @@ public class ProductoService {
      *
      * @return the list of entities.
      */
-    public Page<Producto> findAllWithEagerRelationships(Pageable pageable) {
-        return productoRepository.findAllWithEagerRelationships(pageable);
+    public Page<ProductoDTO> findAllWithEagerRelationships(Pageable pageable) {
+        return productoRepository.findAllWithEagerRelationships(pageable).map(productoMapper::toDto);
     }
 
     /**
@@ -87,9 +92,9 @@ public class ProductoService {
      * @return the entity.
      */
     @Transactional(readOnly = true)
-    public Optional<Producto> findOne(Long id) {
+    public Optional<ProductoDTO> findOne(Long id) {
         LOG.debug("Request to get Producto : {}", id);
-        return productoRepository.findOneWithEagerRelationships(id);
+        return productoRepository.findOneWithEagerRelationships(id).map(productoMapper::toDto);
     }
 
     /**
@@ -100,11 +105,5 @@ public class ProductoService {
     public void delete(Long id) {
         LOG.debug("Request to delete Producto : {}", id);
         productoRepository.deleteById(id);
-    }
-
-    private <T> void updateIfPresent(Consumer<T> setter, T value) {
-        if (value != null) {
-            setter.accept(value);
-        }
     }
 }

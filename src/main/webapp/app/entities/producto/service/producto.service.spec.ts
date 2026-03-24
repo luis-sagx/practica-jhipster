@@ -2,13 +2,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { DATE_FORMAT } from 'app/config/input.constants';
 import { IProducto } from '../producto.model';
 import { sampleWithFullData, sampleWithNewData, sampleWithPartialData, sampleWithRequiredData } from '../producto.test-samples';
 
-import { ProductoService } from './producto.service';
+import { ProductoService, RestProducto } from './producto.service';
 
-const requireRestSample: IProducto = {
+const requireRestSample: RestProducto = {
   ...sampleWithRequiredData,
+  fechaIngreso: sampleWithRequiredData.fechaIngreso?.format(DATE_FORMAT),
 };
 
 describe('Producto Service', () => {

@@ -1,8 +1,10 @@
 import { HttpClient, HttpResponse, httpResource } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import { Observable } from 'rxjs';
+import dayjs from 'dayjs/esm';
+import { Observable, map } from 'rxjs';
 
+import { DATE_FORMAT } from 'app/config/input.constants';
 import { ApplicationConfigService } from 'app/core/config/application-config.service';
 import { createRequestOption } from 'app/core/request/request-util';
 import { isPresent } from 'app/core/util/operators';
@@ -10,12 +12,22 @@ import { IProducto, NewProducto } from '../producto.model';
 
 export type PartialUpdateProducto = Partial<IProducto> & Pick<IProducto, 'id'>;
 
+type RestOf<T extends IProducto | NewProducto> = Omit<T, 'fechaIngreso'> & {
+  fechaIngreso?: string | null;
+};
+
+export type RestProducto = RestOf<IProducto>;
+
+export type NewRestProducto = RestOf<NewProducto>;
+
+export type PartialUpdateRestProducto = RestOf<PartialUpdateProducto>;
+
 @Injectable()
 export class ProductosService {
   readonly productosParams = signal<Record<string, string | number | boolean | readonly (string | number | boolean)[]> | undefined>(
     undefined,
   );
-  readonly productosResource = httpResource<IProducto[]>(() => {
+  readonly productosResource = httpResource<RestProducto[]>(() => {
     const params = this.productosParams();
     if (!params) {
       return undefined;
@@ -26,9 +38,18 @@ export class ProductosService {
    * This signal holds the list of producto that have been fetched. It is updated when the productosResource emits a new value.
    * In case of error while fetching the productos, the signal is set to an empty array.
    */
-  readonly productos = computed(() => (this.productosResource.hasValue() ? this.productosResource.value() : []));
+  readonly productos = computed(() =>
+    (this.productosResource.hasValue() ? this.productosResource.value() : []).map(item => this.convertValueFromServer(item)),
+  );
   protected readonly applicationConfigService = inject(ApplicationConfigService);
   protected readonly resourceUrl = this.applicationConfigService.getEndpointFor('api/productos');
+
+  protected convertValueFromServer(restProducto: RestProducto): IProducto {
+    return {
+      ...restProducto,
+      fechaIngreso: restProducto.fechaIngreso ? dayjs(restProducto.fechaIngreso) : undefined,
+    };
+  }
 }
 
 @Injectable({ providedIn: 'root' })
@@ -36,24 +57,35 @@ export class ProductoService extends ProductosService {
   protected readonly http = inject(HttpClient);
 
   create(producto: NewProducto): Observable<IProducto> {
-    return this.http.post<IProducto>(this.resourceUrl, producto);
+    const copy = this.convertValueFromClient(producto);
+    return this.http.post<RestProducto>(this.resourceUrl, copy).pipe(map(res => this.convertResponseFromServer(res)));
   }
 
   update(producto: IProducto): Observable<IProducto> {
-    return this.http.put<IProducto>(`${this.resourceUrl}/${encodeURIComponent(this.getProductoIdentifier(producto))}`, producto);
+    const copy = this.convertValueFromClient(producto);
+    return this.http
+      .put<RestProducto>(`${this.resourceUrl}/${encodeURIComponent(this.getProductoIdentifier(producto))}`, copy)
+      .pipe(map(res => this.convertResponseFromServer(res)));
   }
 
   partialUpdate(producto: PartialUpdateProducto): Observable<IProducto> {
-    return this.http.patch<IProducto>(`${this.resourceUrl}/${encodeURIComponent(this.getProductoIdentifier(producto))}`, producto);
+    const copy = this.convertValueFromClient(producto);
+    return this.http
+      .patch<RestProducto>(`${this.resourceUrl}/${encodeURIComponent(this.getProductoIdentifier(producto))}`, copy)
+      .pipe(map(res => this.convertResponseFromServer(res)));
   }
 
   find(id: number): Observable<IProducto> {
-    return this.http.get<IProducto>(`${this.resourceUrl}/${encodeURIComponent(id)}`);
+    return this.http
+      .get<RestProducto>(`${this.resourceUrl}/${encodeURIComponent(id)}`)
+      .pipe(map(res => this.convertResponseFromServer(res)));
   }
 
   query(req?: any): Observable<HttpResponse<IProducto[]>> {
     const options = createRequestOption(req);
-    return this.http.get<IProducto[]>(this.resourceUrl, { params: options, observe: 'response' });
+    return this.http
+      .get<RestProducto[]>(this.resourceUrl, { params: options, observe: 'response' })
+      .pipe(map(res => res.clone({ body: this.convertResponseArrayFromServer(res.body!) })));
   }
 
   delete(id: number): Observable<undefined> {
@@ -86,5 +118,20 @@ export class ProductoService extends ProductosService {
       return [...productosToAdd, ...productoCollection];
     }
     return productoCollection;
+  }
+
+  protected convertValueFromClient<T extends IProducto | NewProducto | PartialUpdateProducto>(producto: T): RestOf<T> {
+    return {
+      ...producto,
+      fechaIngreso: producto.fechaIngreso?.format(DATE_FORMAT) ?? null,
+    };
+  }
+
+  protected convertResponseFromServer(res: RestProducto): IProducto {
+    return this.convertValueFromServer(res);
+  }
+
+  protected convertResponseArrayFromServer(res: RestProducto[]): IProducto[] {
+    return res.map(item => this.convertValueFromServer(item));
   }
 }

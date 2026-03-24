@@ -3,6 +3,7 @@
     "changelogDate": "20260324032227"
   },
   "applications": ["*"],
+  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "nombre",
@@ -16,10 +17,22 @@
       "fieldType": "String",
       "fieldValidateRules": ["maxlength"],
       "fieldValidateRulesMaxlength": "200"
+    },
+    {
+      "fieldName": "icono",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "50"
+    },
+    {
+      "fieldName": "activo",
+      "fieldType": "Boolean"
     }
   ],
+  "jpaMetamodelFiltering": true,
   "name": "Categoria",
   "pagination": "pagination",
   "relationships": [],
-  "searchEngine": "no"
+  "searchEngine": "no",
+  "service": "serviceClass"
 }

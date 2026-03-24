@@ -48,7 +48,9 @@ public class CategoriaAsserts {
         assertThat(actual)
             .as("Verify Categoria relevant properties")
             .satisfies(a -> assertThat(a.getNombre()).as("check nombre").isEqualTo(expected.getNombre()))
-            .satisfies(a -> assertThat(a.getDescripcion()).as("check descripcion").isEqualTo(expected.getDescripcion()));
+            .satisfies(a -> assertThat(a.getDescripcion()).as("check descripcion").isEqualTo(expected.getDescripcion()))
+            .satisfies(a -> assertThat(a.getIcono()).as("check icono").isEqualTo(expected.getIcono()))
+            .satisfies(a -> assertThat(a.getActivo()).as("check activo").isEqualTo(expected.getActivo()));
     }
 
     /**

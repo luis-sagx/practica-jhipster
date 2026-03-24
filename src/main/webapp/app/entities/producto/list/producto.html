@@ -63,6 +63,13 @@
                 <fa-icon class="p-1" icon="sort" />
               </div>
             </th>
+            <th scope="col" jhiSortBy="precioOferta">
+              <div class="d-flex">
+                <span>Precio Oferta</span>
+
+                <fa-icon class="p-1" icon="sort" />
+              </div>
+            </th>
             <th scope="col" jhiSortBy="stock">
               <div class="d-flex">
                 <span>Stock</span>
@@ -70,9 +77,37 @@
                 <fa-icon class="p-1" icon="sort" />
               </div>
             </th>
-            <th scope="col" jhiSortBy="activo">
+            <th scope="col" jhiSortBy="stockMinimo">
               <div class="d-flex">
-                <span>Activo</span>
+                <span>Stock Minimo</span>
+
+                <fa-icon class="p-1" icon="sort" />
+              </div>
+            </th>
+            <th scope="col" jhiSortBy="sku">
+              <div class="d-flex">
+                <span>Sku</span>
+
+                <fa-icon class="p-1" icon="sort" />
+              </div>
+            </th>
+            <th scope="col" jhiSortBy="imagen">
+              <div class="d-flex">
+                <span>Imagen</span>
+
+                <fa-icon class="p-1" icon="sort" />
+              </div>
+            </th>
+            <th scope="col" jhiSortBy="estado">
+              <div class="d-flex">
+                <span>Estado</span>
+
+                <fa-icon class="p-1" icon="sort" />
+              </div>
+            </th>
+            <th scope="col" jhiSortBy="fechaIngreso">
+              <div class="d-flex">
+                <span>Fecha Ingreso</span>
 
                 <fa-icon class="p-1" icon="sort" />
               </div>
@@ -80,6 +115,12 @@
             <th scope="col" jhiSortBy="categoria.nombre">
               <div class="d-flex">
                 <span>Categoria</span>
+                <fa-icon class="p-1" icon="sort" />
+              </div>
+            </th>
+            <th scope="col" jhiSortBy="proveedor.nombre">
+              <div class="d-flex">
+                <span>Proveedor</span>
                 <fa-icon class="p-1" icon="sort" />
               </div>
             </th>
@@ -95,12 +136,41 @@
               <td>{{ producto.nombre }}</td>
               <td>{{ producto.descripcion }}</td>
               <td>{{ producto.precio }}</td>
+              <td>{{ producto.precioOferta }}</td>
               <td>{{ producto.stock }}</td>
-              <td>{{ producto.activo }}</td>
+              <td>{{ producto.stockMinimo }}</td>
+              <td>{{ producto.sku }}</td>
+              <td>
+                @if (producto.imagen) {
+                  <a (click)="openFile(producto.imagen, producto.imagenContentType)">
+                    <img
+                      [src]="'data:' + producto.imagenContentType + ';base64,' + producto.imagen"
+                      style="max-height: 30px"
+                      alt="producto"
+                    />
+                  </a>
+                  <span>{{ producto.imagenContentType }}, {{ byteSize(producto.imagen) }}</span>
+                }
+              </td>
+              <td>
+                {{
+                  { null: '', ACTIVO: 'ACTIVO', INACTIVO: 'INACTIVO', AGOTADO: 'AGOTADO', DESCONTINUADO: 'DESCONTINUADO' }[
+                    producto.estado ?? 'null'
+                  ]
+                }}
+              </td>
+              <td>{{ producto.fechaIngreso | formatMediumDate }}</td>
               <td>
                 @if (producto.categoria) {
                   <div>
                     <a [routerLink]="['/categoria', producto.categoria.id, 'view']">{{ producto.categoria.nombre }}</a>
+                  </div>
+                }
+              </td>
+              <td>
+                @if (producto.proveedor) {
+                  <div>
+                    <a [routerLink]="['/proveedor', producto.proveedor.id, 'view']">{{ producto.proveedor.nombre }}</a>
                   </div>
                 }
               </td>

@@ -6,14 +6,16 @@ export const sampleWithRequiredData: ICategoria = {
 };
 
 export const sampleWithPartialData: ICategoria = {
-  id: 25718,
-  nombre: 'tough ouch while',
+  id: 16150,
+  nombre: 'cheerfully er fraternise',
 };
 
 export const sampleWithFullData: ICategoria = {
   id: 12751,
   nombre: 'what unlucky yowza',
   descripcion: 'respray',
+  icono: 'astride',
+  activo: true,
 };
 
 export const sampleWithNewData: NewCategoria = {

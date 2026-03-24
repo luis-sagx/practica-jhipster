@@ -1,3 +1,5 @@
+import dayjs from 'dayjs/esm';
+
 import { IProducto, NewProducto } from './producto.model';
 
 export const sampleWithRequiredData: IProducto = {
@@ -5,14 +7,18 @@ export const sampleWithRequiredData: IProducto = {
   nombre: 'till',
   precio: 21121.4,
   stock: 12604,
+  estado: 'AGOTADO',
 };
 
 export const sampleWithPartialData: IProducto = {
-  id: 9891,
-  nombre: 'catalog diagram rapidly',
-  precio: 16696.25,
-  stock: 9675,
-  activo: false,
+  id: 15633,
+  nombre: 'strictly',
+  precio: 30383.68,
+  precioOferta: 21462.34,
+  stock: 8094,
+  stockMinimo: 10594,
+  estado: 'DESCONTINUADO',
+  fechaIngreso: dayjs('2026-03-23'),
 };
 
 export const sampleWithFullData: IProducto = {
@@ -20,14 +26,21 @@ export const sampleWithFullData: IProducto = {
   nombre: 'er behold needily',
   descripcion: 'huzzah roasted',
   precio: 30084.89,
-  stock: 27404,
-  activo: false,
+  precioOferta: 27403.84,
+  stock: 22436,
+  stockMinimo: 4943,
+  sku: 'cope',
+  imagen: '../fake-data/blob/hipster.png',
+  imagenContentType: 'unknown',
+  estado: 'AGOTADO',
+  fechaIngreso: dayjs('2026-03-23'),
 };
 
 export const sampleWithNewData: NewProducto = {
   nombre: 'perfection highly quickly',
   precio: 30196.45,
   stock: 20782,
+  estado: 'AGOTADO',
   id: null,
 };
 

@@ -51,6 +51,24 @@
             </div>
           }
         </div>
+
+        @let iconoRef = editForm.get('icono')!;
+        <div class="mb-3">
+          <label class="form-label" for="field_icono">Icono</label>
+          <input type="text" class="form-control" name="icono" id="field_icono" data-cy="icono" formControlName="icono" />
+          @if (iconoRef.invalid && (iconoRef.dirty || iconoRef.touched)) {
+            <div>
+              @if (editForm.get('icono')?.errors?.maxlength) {
+                <small class="form-text text-danger">This field cannot be longer than 50 characters.</small>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="field_activo">Activo</label>
+          <input type="checkbox" class="form-check" name="activo" id="field_activo" data-cy="activo" formControlName="activo" />
+        </div>
       </div>
 
       <div>

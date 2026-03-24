@@ -16,5 +16,26 @@
                                  referencedColumnNames="id"
                                  referencedTableName="categoria"
                                  />
+
+        <addForeignKeyConstraint baseColumnNames="proveedor_id"
+                                 baseTableName="producto"
+                                 constraintName="fk_producto__proveedor_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="proveedor"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="producto_id"
+                                 baseTableName="rel_producto__etiqueta"
+                                 constraintName="fk_rel_producto__etiqueta__producto_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="producto"
+                                 />
+
+        <addForeignKeyConstraint baseColumnNames="etiqueta_id"
+                                 baseTableName="rel_producto__etiqueta"
+                                 constraintName="fk_rel_producto__etiqueta__etiqueta_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="etiqueta"
+                                 />
     </changeSet>
 </databaseChangeLog>

@@ -1,0 +1,62 @@
+<div class="d-flex justify-content-center">
+  <div class="col-8">
+    @if (proveedor(); as proveedorRef) {
+      <div>
+        <h2 data-cy="proveedorDetailsHeading"><span>Proveedor</span></h2>
+
+        <hr />
+
+        <jhi-alert-error />
+
+        <jhi-alert />
+
+        <dl class="row-md jh-entity-details">
+          <dt><span>ID</span></dt>
+          <dd>
+            <span>{{ proveedorRef.id }}</span>
+          </dd>
+          <dt><span>Nombre</span></dt>
+          <dd>
+            <span>{{ proveedorRef.nombre }}</span>
+          </dd>
+          <dt><span>Contacto</span></dt>
+          <dd>
+            <span>{{ proveedorRef.contacto }}</span>
+          </dd>
+          <dt><span>Email</span></dt>
+          <dd>
+            <span>{{ proveedorRef.email }}</span>
+          </dd>
+          <dt><span>Telefono</span></dt>
+          <dd>
+            <span>{{ proveedorRef.telefono }}</span>
+          </dd>
+          <dt><span>Direccion</span></dt>
+          <dd>
+            <span>{{ proveedorRef.direccion }}</span>
+          </dd>
+          <dt><span>Tipo</span></dt>
+          <dd>
+            <span>{{
+              { null: '', NACIONAL: 'NACIONAL', INTERNACIONAL: 'INTERNACIONAL', DIRECTO: 'DIRECTO', DISTRIBUIDOR: 'DISTRIBUIDOR' }[
+                proveedorRef.tipo ?? 'null'
+              ]
+            }}</span>
+          </dd>
+          <dt><span>Activo</span></dt>
+          <dd>
+            <span>{{ proveedorRef.activo }}</span>
+          </dd>
+        </dl>
+
+        <button type="submit" (click)="previousState()" class="btn btn-info" data-cy="entityDetailsBackButton">
+          <fa-icon icon="arrow-left" />&nbsp;<span>Back</span>
+        </button>
+
+        <button type="button" [routerLink]="['/proveedor', proveedorRef.id, 'edit']" class="btn btn-primary">
+          <fa-icon icon="pencil-alt" />&nbsp;<span>Edit</span>
+        </button>
+      </div>
+    }
+  </div>
+</div>

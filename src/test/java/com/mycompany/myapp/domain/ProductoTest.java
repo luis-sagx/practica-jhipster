@@ -1,10 +1,14 @@
 package com.mycompany.myapp.domain;
 
 import static com.mycompany.myapp.domain.CategoriaTestSamples.*;
+import static com.mycompany.myapp.domain.EtiquetaTestSamples.*;
 import static com.mycompany.myapp.domain.ProductoTestSamples.*;
+import static com.mycompany.myapp.domain.ProveedorTestSamples.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mycompany.myapp.web.rest.TestUtil;
+import java.util.HashSet;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class ProductoTest {
@@ -33,5 +37,35 @@ class ProductoTest {
 
         producto.categoria(null);
         assertThat(producto.getCategoria()).isNull();
+    }
+
+    @Test
+    void proveedorTest() {
+        Producto producto = getProductoRandomSampleGenerator();
+        Proveedor proveedorBack = getProveedorRandomSampleGenerator();
+
+        producto.setProveedor(proveedorBack);
+        assertThat(producto.getProveedor()).isEqualTo(proveedorBack);
+
+        producto.proveedor(null);
+        assertThat(producto.getProveedor()).isNull();
+    }
+
+    @Test
+    void etiquetaTest() {
+        Producto producto = getProductoRandomSampleGenerator();
+        Etiqueta etiquetaBack = getEtiquetaRandomSampleGenerator();
+
+        producto.addEtiqueta(etiquetaBack);
+        assertThat(producto.getEtiquetas()).containsOnly(etiquetaBack);
+
+        producto.removeEtiqueta(etiquetaBack);
+        assertThat(producto.getEtiquetas()).doesNotContain(etiquetaBack);
+
+        producto.etiquetas(new HashSet<>(Set.of(etiquetaBack)));
+        assertThat(producto.getEtiquetas()).containsOnly(etiquetaBack);
+
+        producto.setEtiquetas(new HashSet<>());
+        assertThat(producto.getEtiquetas()).doesNotContain(etiquetaBack);
     }
 }

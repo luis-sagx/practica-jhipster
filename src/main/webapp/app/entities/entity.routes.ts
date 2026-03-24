@@ -21,6 +21,16 @@ const routes: Routes = [
     data: { pageTitle: 'Productos' },
     loadChildren: () => import('./producto/producto.routes'),
   },
+  {
+    path: 'proveedor',
+    data: { pageTitle: 'Proveedors' },
+    loadChildren: () => import('./proveedor/proveedor.routes'),
+  },
+  {
+    path: 'etiqueta',
+    data: { pageTitle: 'Etiquetas' },
+    loadChildren: () => import('./etiqueta/etiqueta.routes'),
+  },
   /* jhipster-needle-add-entity-route - JHipster will add entity modules routes here */
 ];
 

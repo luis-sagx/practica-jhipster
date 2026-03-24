@@ -1,0 +1,47 @@
+<div class="d-flex justify-content-center">
+  <div class="col-8">
+    @if (etiqueta(); as etiquetaRef) {
+      <div>
+        <h2 data-cy="etiquetaDetailsHeading"><span>Etiqueta</span></h2>
+
+        <hr />
+
+        <jhi-alert-error />
+
+        <jhi-alert />
+
+        <dl class="row-md jh-entity-details">
+          <dt><span>ID</span></dt>
+          <dd>
+            <span>{{ etiquetaRef.id }}</span>
+          </dd>
+          <dt><span>Nombre</span></dt>
+          <dd>
+            <span>{{ etiquetaRef.nombre }}</span>
+          </dd>
+          <dt><span>Color</span></dt>
+          <dd>
+            <span>{{ etiquetaRef.color }}</span>
+          </dd>
+          <dt><span>Producto</span></dt>
+          <dd>
+            @for (producto of etiquetaRef.productos; track $index; let last = $last) {
+              <span>
+                <a [routerLink]="['/producto', producto.id, 'view']">{{ producto?.id }}</a
+                >{{ last ? '' : ', ' }}
+              </span>
+            }
+          </dd>
+        </dl>
+
+        <button type="submit" (click)="previousState()" class="btn btn-info" data-cy="entityDetailsBackButton">
+          <fa-icon icon="arrow-left" />&nbsp;<span>Back</span>
+        </button>
+
+        <button type="button" [routerLink]="['/etiqueta', etiquetaRef.id, 'edit']" class="btn btn-primary">
+          <fa-icon icon="pencil-alt" />&nbsp;<span>Edit</span>
+        </button>
+      </div>
+    }
+  </div>
+</div>

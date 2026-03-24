@@ -3,6 +3,7 @@
     "changelogDate": "20260324032228"
   },
   "applications": ["*"],
+  "dto": "mapstruct",
   "fields": [
     {
       "fieldName": "nombre",
@@ -24,14 +25,42 @@
       "fieldValidateRulesMin": "0"
     },
     {
+      "fieldName": "precioOferta",
+      "fieldType": "BigDecimal",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
       "fieldName": "stock",
       "fieldType": "Integer",
       "fieldValidateRules": ["required", "min"],
       "fieldValidateRulesMin": "0"
     },
     {
-      "fieldName": "activo",
-      "fieldType": "Boolean"
+      "fieldName": "stockMinimo",
+      "fieldType": "Integer",
+      "fieldValidateRules": ["min"],
+      "fieldValidateRulesMin": "0"
+    },
+    {
+      "fieldName": "sku",
+      "fieldType": "String",
+      "fieldValidateRules": ["maxlength"],
+      "fieldValidateRulesMaxlength": "50"
+    },
+    {
+      "fieldName": "imagen",
+      "fieldType": "ImageBlob"
+    },
+    {
+      "fieldName": "estado",
+      "fieldType": "EstadoProducto",
+      "fieldValidateRules": ["required"],
+      "fieldValues": "ACTIVO,INACTIVO,AGOTADO,DESCONTINUADO"
+    },
+    {
+      "fieldName": "fechaIngreso",
+      "fieldType": "LocalDate"
     }
   ],
   "jpaMetamodelFiltering": true,
@@ -45,6 +74,21 @@
       "relationshipSide": "left",
       "relationshipType": "many-to-one",
       "relationshipValidateRules": "required"
+    },
+    {
+      "otherEntityField": "nombre",
+      "otherEntityName": "proveedor",
+      "relationshipName": "proveedor",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-one"
+    },
+    {
+      "otherEntityField": "nombre",
+      "otherEntityName": "etiqueta",
+      "otherEntityRelationshipName": "producto",
+      "relationshipName": "etiqueta",
+      "relationshipSide": "left",
+      "relationshipType": "many-to-many"
     }
   ],
   "searchEngine": "no",

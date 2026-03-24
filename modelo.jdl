@@ -1,22 +1,73 @@
+enum EstadoProducto {
+    ACTIVO,
+    INACTIVO,
+    AGOTADO,
+    DESCONTINUADO
+}
+
+enum TipoProveedor {
+    NACIONAL,
+    INTERNACIONAL,
+    DIRECTO,
+    DISTRIBUIDOR
+}
+
+
 entity Categoria {
-    nombre String required minlength(2) maxlength(50)
-    descripcion String maxlength(200)
+    nombre        String   required minlength(2) maxlength(50)
+    descripcion   String   maxlength(200)
+    icono         String   maxlength(50)
+    activo        Boolean
+}
+
+entity Proveedor {
+    nombre        String   required minlength(2) maxlength(100)
+    contacto      String   maxlength(100)
+    email         String   maxlength(100) pattern(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)
+    telefono      String   maxlength(20)
+    direccion     String   maxlength(300)
+    tipo          TipoProveedor required
+    activo        Boolean
 }
 
 entity Producto {
-    nombre String required minlength(2) maxlength(100)
-    descripcion String maxlength(500)
-    precio BigDecimal required min(0)
-    stock Integer required min(0)
-    activo Boolean
+    nombre        String       required minlength(2) maxlength(100)
+    descripcion   String       maxlength(500)
+    precio        BigDecimal   required min(0)
+    precioOferta  BigDecimal   min(0)
+    stock         Integer      required min(0)
+    stockMinimo   Integer      min(0)
+    sku           String       maxlength(50)
+    imagen        ImageBlob
+    estado        EstadoProducto required
+    fechaIngreso  LocalDate
 }
+
+entity Etiqueta {
+    nombre        String   required minlength(2) maxlength(30)
+    color         String   maxlength(10)
+}
+
 
 relationship ManyToOne {
     Producto{categoria(nombre) required} to Categoria
+    Producto{proveedor(nombre)}          to Proveedor
 }
 
-paginate Producto with pagination
-paginate Categoria with pagination
-filter Producto
+relationship ManyToMany {
+    Producto{etiqueta(nombre)} to Etiqueta{producto}
+}
 
-// paginate Producto with infinite-scroll
+// PAGINACION
+
+paginate Producto, Categoria, Proveedor, Etiqueta with pagination
+
+// FILTROS
+
+filter Producto, Proveedor, Categoria
+
+// AUDITORÍA (quien y cuando creo o modifico)
+
+service Producto, Categoria, Proveedor with serviceClass
+
+dto Producto, Categoria, Proveedor, Etiqueta with mapstruct

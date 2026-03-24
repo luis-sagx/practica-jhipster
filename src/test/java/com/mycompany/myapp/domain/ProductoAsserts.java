@@ -53,8 +53,19 @@ public class ProductoAsserts {
             .satisfies(a ->
                 assertThat(a.getPrecio()).as("check precio").usingComparator(bigDecimalCompareTo).isEqualTo(expected.getPrecio())
             )
+            .satisfies(a ->
+                assertThat(a.getPrecioOferta())
+                    .as("check precioOferta")
+                    .usingComparator(bigDecimalCompareTo)
+                    .isEqualTo(expected.getPrecioOferta())
+            )
             .satisfies(a -> assertThat(a.getStock()).as("check stock").isEqualTo(expected.getStock()))
-            .satisfies(a -> assertThat(a.getActivo()).as("check activo").isEqualTo(expected.getActivo()));
+            .satisfies(a -> assertThat(a.getStockMinimo()).as("check stockMinimo").isEqualTo(expected.getStockMinimo()))
+            .satisfies(a -> assertThat(a.getSku()).as("check sku").isEqualTo(expected.getSku()))
+            .satisfies(a -> assertThat(a.getImagen()).as("check imagen").isEqualTo(expected.getImagen()))
+            .satisfies(a -> assertThat(a.getImagenContentType()).as("check imagen content type").isEqualTo(expected.getImagenContentType()))
+            .satisfies(a -> assertThat(a.getEstado()).as("check estado").isEqualTo(expected.getEstado()))
+            .satisfies(a -> assertThat(a.getFechaIngreso()).as("check fechaIngreso").isEqualTo(expected.getFechaIngreso()));
     }
 
     /**
@@ -66,6 +77,8 @@ public class ProductoAsserts {
     public static void assertProductoUpdatableRelationshipsEquals(Producto expected, Producto actual) {
         assertThat(actual)
             .as("Verify Producto relationships")
-            .satisfies(a -> assertThat(a.getCategoria()).as("check categoria").isEqualTo(expected.getCategoria()));
+            .satisfies(a -> assertThat(a.getCategoria()).as("check categoria").isEqualTo(expected.getCategoria()))
+            .satisfies(a -> assertThat(a.getProveedor()).as("check proveedor").isEqualTo(expected.getProveedor()))
+            .satisfies(a -> assertThat(a.getEtiquetas()).as("check etiquetas").isEqualTo(expected.getEtiquetas()));
     }
 }

@@ -1,5 +1,6 @@
 import { HttpHeaders } from '@angular/common/http';
-import { Component, OnInit, effect, inject, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
 
@@ -12,6 +13,7 @@ import { DEFAULT_SORT_DATA, ITEM_DELETED_EVENT, SORT } from 'app/config/navigati
 import { ITEMS_PER_PAGE, PAGE_HEADER, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config/pagination.constants';
 import { Alert } from 'app/shared/alert/alert';
 import { AlertError } from 'app/shared/alert/alert-error';
+import { Filter, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
 import { ICategoria } from '../categoria.model';
@@ -21,13 +23,25 @@ import { CategoriaService } from '../service/categoria.service';
 @Component({
   selector: 'jhi-categoria',
   templateUrl: './categoria.html',
-  imports: [RouterLink, FormsModule, FontAwesomeModule, AlertError, Alert, SortDirective, SortByDirective, NgbPagination, ItemCount],
+  imports: [
+    RouterLink,
+    FormsModule,
+    FontAwesomeModule,
+    AlertError,
+    Alert,
+    SortDirective,
+    SortByDirective,
+    Filter,
+    NgbPagination,
+    ItemCount,
+  ],
 })
 export class Categoria implements OnInit {
   subscription: Subscription | null = null;
   readonly categorias = signal<ICategoria[]>([]);
 
   sortState = sortStateSignal({});
+  filters: IFilterOptions = new FilterOptions();
 
   readonly itemsPerPage = signal(ITEMS_PER_PAGE);
   readonly totalItems = signal(0);
@@ -39,6 +53,7 @@ export class Categoria implements OnInit {
   readonly isLoading = this.categoriaService.categoriasResource.isLoading;
   protected readonly activatedRoute = inject(ActivatedRoute);
   protected readonly sortService = inject(SortService);
+  protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
 
   constructor() {
@@ -50,6 +65,16 @@ export class Categoria implements OnInit {
     });
     effect(() => {
       this.categorias.set(this.fillComponentAttributesFromResponseBody([...this.categoriaService.categorias()]));
+    });
+
+    effect(() => {
+      const filterOptions = this.filterOptions();
+      if (filterOptions) {
+        untracked(() => {
+          // Only watch for filter changes. Other signals should be ignored.
+          this.handleNavigation(1, this.sortState(), filterOptions);
+        });
+      }
     });
   }
 
@@ -81,17 +106,18 @@ export class Categoria implements OnInit {
   }
 
   navigateToWithComponentValues(event: SortState): void {
-    this.handleNavigation(this.page(), event);
+    this.handleNavigation(this.page(), event, this.filters.filterOptions);
   }
 
   navigateToPage(page: number): void {
-    this.handleNavigation(page, this.sortState());
+    this.handleNavigation(page, this.sortState(), this.filters.filterOptions);
   }
 
   protected fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
     const page = params.get(PAGE_HEADER);
     this.page.set(+(page ?? 1));
     this.sortState.set(this.sortService.parseSortParam(params.get(SORT) ?? data[DEFAULT_SORT_DATA]));
+    this.filters.initializeFromParams(params);
   }
 
   protected fillComponentAttributesFromResponseBody(data: ICategoria[]): ICategoria[] {
@@ -109,15 +135,24 @@ export class Categoria implements OnInit {
       size: this.itemsPerPage(),
       sort: this.sortService.buildSortParam(this.sortState()),
     };
+    for (const filterOption of this.filters.filterOptions) {
+      queryObject[filterOption.name] = filterOption.values;
+    }
     this.categoriaService.categoriasParams.set(queryObject);
   }
 
-  protected handleNavigation(page: number, sortState: SortState): void {
-    const queryParamsObj = {
+  protected handleNavigation(page: number, sortState: SortState, filterOptions?: IFilterOption[]): void {
+    const queryParamsObj: any = {
       page,
       size: this.itemsPerPage(),
       sort: this.sortService.buildSortParam(sortState),
     };
+
+    if (filterOptions) {
+      for (const filterOption of filterOptions) {
+        queryParamsObj[filterOption.nameAsQueryParam()] = filterOption.values;
+      }
+    }
 
     this.router.navigate(['./'], {
       relativeTo: this.activatedRoute,

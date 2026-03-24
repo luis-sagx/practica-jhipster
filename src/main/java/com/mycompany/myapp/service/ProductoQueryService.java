@@ -4,6 +4,8 @@ import com.mycompany.myapp.domain.*; // for static metamodels
 import com.mycompany.myapp.domain.Producto;
 import com.mycompany.myapp.repository.ProductoRepository;
 import com.mycompany.myapp.service.criteria.ProductoCriteria;
+import com.mycompany.myapp.service.dto.ProductoDTO;
+import com.mycompany.myapp.service.mapper.ProductoMapper;
 import jakarta.persistence.criteria.JoinType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +20,7 @@ import tech.jhipster.service.QueryService;
  * Service for executing complex queries for {@link Producto} entities in the database.
  * The main input is a {@link ProductoCriteria} which gets converted to {@link Specification},
  * in a way that all the filters must apply.
- * It returns a {@link Page} of {@link Producto} which fulfills the criteria.
+ * It returns a {@link Page} of {@link ProductoDTO} which fulfills the criteria.
  */
 @Service
 @Transactional(readOnly = true)
@@ -28,21 +30,24 @@ public class ProductoQueryService extends QueryService<Producto> {
 
     private final ProductoRepository productoRepository;
 
-    public ProductoQueryService(ProductoRepository productoRepository) {
+    private final ProductoMapper productoMapper;
+
+    public ProductoQueryService(ProductoRepository productoRepository, ProductoMapper productoMapper) {
         this.productoRepository = productoRepository;
+        this.productoMapper = productoMapper;
     }
 
     /**
-     * Return a {@link Page} of {@link Producto} which matches the criteria from the database.
+     * Return a {@link Page} of {@link ProductoDTO} which matches the criteria from the database.
      * @param criteria The object which holds all the filters, which the entities should match.
      * @param page The page, which should be returned.
      * @return the matching entities.
      */
     @Transactional(readOnly = true)
-    public Page<Producto> findByCriteria(ProductoCriteria criteria, Pageable page) {
+    public Page<ProductoDTO> findByCriteria(ProductoCriteria criteria, Pageable page) {
         LOG.debug("find by criteria : {}, page: {}", criteria, page);
         final Specification<Producto> specification = createSpecification(criteria);
-        return productoRepository.findAll(specification, page);
+        return productoRepository.fetchBagRelationships(productoRepository.findAll(specification, page)).map(productoMapper::toDto);
     }
 
     /**
@@ -72,9 +77,15 @@ public class ProductoQueryService extends QueryService<Producto> {
                 buildStringSpecification(criteria.getNombre(), Producto_.nombre),
                 buildStringSpecification(criteria.getDescripcion(), Producto_.descripcion),
                 buildRangeSpecification(criteria.getPrecio(), Producto_.precio),
+                buildRangeSpecification(criteria.getPrecioOferta(), Producto_.precioOferta),
                 buildRangeSpecification(criteria.getStock(), Producto_.stock),
-                buildSpecification(criteria.getActivo(), Producto_.activo),
-                buildSpecification(criteria.getCategoriaId(), root -> root.join(Producto_.categoria, JoinType.LEFT).get(Categoria_.id))
+                buildRangeSpecification(criteria.getStockMinimo(), Producto_.stockMinimo),
+                buildStringSpecification(criteria.getSku(), Producto_.sku),
+                buildSpecification(criteria.getEstado(), Producto_.estado),
+                buildRangeSpecification(criteria.getFechaIngreso(), Producto_.fechaIngreso),
+                buildSpecification(criteria.getCategoriaId(), root -> root.join(Producto_.categoria, JoinType.LEFT).get(Categoria_.id)),
+                buildSpecification(criteria.getProveedorId(), root -> root.join(Producto_.proveedor, JoinType.LEFT).get(Proveedor_.id)),
+                buildSpecification(criteria.getEtiquetaId(), root -> root.join(Producto_.etiquetas, JoinType.LEFT).get(Etiqueta_.id))
             );
         }
         return specification;

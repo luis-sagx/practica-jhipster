@@ -1,0 +1,9 @@
+export enum TipoProveedor {
+  NACIONAL = 'NACIONAL',
+
+  INTERNACIONAL = 'INTERNACIONAL',
+
+  DIRECTO = 'DIRECTO',
+
+  DISTRIBUIDOR = 'DISTRIBUIDOR',
+}

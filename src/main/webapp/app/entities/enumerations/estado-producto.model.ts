@@ -1,0 +1,9 @@
+export enum EstadoProducto {
+  ACTIVO = 'ACTIVO',
+
+  INACTIVO = 'INACTIVO',
+
+  AGOTADO = 'AGOTADO',
+
+  DESCONTINUADO = 'DESCONTINUADO',
+}

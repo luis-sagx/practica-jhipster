@@ -11,30 +11,37 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Spring Data JPA repository for the Producto entity.
+ *
+ * When extending this class, extend ProductoRepositoryWithBagRelationships too.
+ * For more information refer to https://github.com/jhipster/generator-jhipster/issues/17990.
  */
 @Repository
-public interface ProductoRepository extends JpaRepository<Producto, Long>, JpaSpecificationExecutor<Producto> {
+public interface ProductoRepository
+    extends ProductoRepositoryWithBagRelationships, JpaRepository<Producto, Long>, JpaSpecificationExecutor<Producto>
+{
     default Optional<Producto> findOneWithEagerRelationships(Long id) {
-        return this.findOneWithToOneRelationships(id);
+        return this.fetchBagRelationships(this.findOneWithToOneRelationships(id));
     }
 
     default List<Producto> findAllWithEagerRelationships() {
-        return this.findAllWithToOneRelationships();
+        return this.fetchBagRelationships(this.findAllWithToOneRelationships());
     }
 
     default Page<Producto> findAllWithEagerRelationships(Pageable pageable) {
-        return this.findAllWithToOneRelationships(pageable);
+        return this.fetchBagRelationships(this.findAllWithToOneRelationships(pageable));
     }
 
     @Query(
-        value = "select producto from Producto producto left join fetch producto.categoria",
+        value = "select producto from Producto producto left join fetch producto.categoria left join fetch producto.proveedor",
         countQuery = "select count(producto) from Producto producto"
     )
     Page<Producto> findAllWithToOneRelationships(Pageable pageable);
 
-    @Query("select producto from Producto producto left join fetch producto.categoria")
+    @Query("select producto from Producto producto left join fetch producto.categoria left join fetch producto.proveedor")
     List<Producto> findAllWithToOneRelationships();
 
-    @Query("select producto from Producto producto left join fetch producto.categoria where producto.id =:id")
+    @Query(
+        "select producto from Producto producto left join fetch producto.categoria left join fetch producto.proveedor where producto.id =:id"
+    )
     Optional<Producto> findOneWithToOneRelationships(@Param("id") Long id);
 }

@@ -13,7 +13,7 @@
     "devDatabaseType": "postgresql",
     "enableHibernateCache": true,
     "enableTranslation": false,
-    "entities": ["Categoria", "Producto"],
+    "entities": ["Categoria", "Producto", "Proveedor", "Etiqueta"],
     "feignClient": null,
     "jhipsterVersion": "9.0.0",
     "jwtSecretKey": "MWFkYTVhZjQyMjZjZmM3ZjI5NWViOTM3ZjQ5NGI3YmFkMmU1Mzc1OGVjMmU4MjlkMGNjNGQ3YTc2MWJmMTEzYjZlMDU2NGEwOWVjMjVmMzczOGI0ZjkxYjY0ZjhhMjk5ODUzYjc3YWQxNjE2NmJmZDRhNjg2ZjFkMWE0ZWEzNzI=",

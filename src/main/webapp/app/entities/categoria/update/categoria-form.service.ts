@@ -14,12 +14,14 @@ type PartialWithRequiredKeyOf<T extends { id: unknown }> = Partial<Omit<T, 'id'>
  */
 type CategoriaFormGroupInput = ICategoria | PartialWithRequiredKeyOf<NewCategoria>;
 
-type CategoriaFormDefaults = Pick<NewCategoria, 'id'>;
+type CategoriaFormDefaults = Pick<NewCategoria, 'id' | 'activo'>;
 
 type CategoriaFormGroupContent = {
   id: FormControl<ICategoria['id'] | NewCategoria['id']>;
   nombre: FormControl<ICategoria['nombre']>;
   descripcion: FormControl<ICategoria['descripcion']>;
+  icono: FormControl<ICategoria['icono']>;
+  activo: FormControl<ICategoria['activo']>;
 };
 
 export type CategoriaFormGroup = FormGroup<CategoriaFormGroupContent>;
@@ -45,6 +47,10 @@ export class CategoriaFormService {
       descripcion: new FormControl(categoriaRawValue.descripcion, {
         validators: [Validators.maxLength(200)],
       }),
+      icono: new FormControl(categoriaRawValue.icono, {
+        validators: [Validators.maxLength(50)],
+      }),
+      activo: new FormControl(categoriaRawValue.activo),
     });
   }
 
@@ -63,6 +69,7 @@ export class CategoriaFormService {
   private getFormDefaults(): CategoriaFormDefaults {
     return {
       id: null,
+      activo: false,
     };
   }
 }

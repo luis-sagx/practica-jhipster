@@ -23,17 +23,52 @@
             <column name="precio" type="decimal(21,2)">
                 <constraints nullable="false" />
             </column>
+            <column name="precio_oferta" type="decimal(21,2)">
+                <constraints nullable="true" />
+            </column>
             <column name="stock" type="integer">
                 <constraints nullable="false" />
             </column>
-            <column name="activo" type="boolean">
+            <column name="stock_minimo" type="integer">
+                <constraints nullable="true" />
+            </column>
+            <column name="sku" type="varchar(50)">
+                <constraints nullable="true" />
+            </column>
+            <column name="imagen" type="${blobType}">
+                <constraints nullable="true" />
+            </column>
+            <column name="imagen_content_type" type="varchar(255)">
+                <constraints nullable="true" />
+            </column>
+            <column name="estado" type="varchar(255)">
+                <constraints nullable="false" />
+            </column>
+            <column name="fecha_ingreso" type="date">
                 <constraints nullable="true" />
             </column>
             <column name="categoria_id" type="bigint">
                 <constraints nullable="false" />
             </column>
+            <column name="proveedor_id" type="bigint">
+                <constraints nullable="true" />
+            </column>
             <!-- jhipster-needle-liquibase-add-column - JHipster will add columns here -->
         </createTable>
+    </changeSet>
+
+    <changeSet id="20260324032228-1-relations" author="jhipster">
+
+        <createTable tableName="rel_producto__etiqueta">
+            <column name="etiqueta_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="producto_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addPrimaryKey columnNames="producto_id, etiqueta_id" tableName="rel_producto__etiqueta"/>
     </changeSet>
 
     <!-- jhipster-needle-liquibase-add-changeset - JHipster will add changesets here -->
@@ -56,8 +91,14 @@
             <column name="nombre" type="string"/>
             <column name="descripcion" type="string"/>
             <column name="precio" type="numeric"/>
+            <column name="precio_oferta" type="numeric"/>
             <column name="stock" type="numeric"/>
-            <column name="activo" type="boolean"/>
+            <column name="stock_minimo" type="numeric"/>
+            <column name="sku" type="string"/>
+            <column name="imagen" type="blob"/>
+            <column name="imagen_content_type" type="string"/>
+            <column name="estado" type="string"/>
+            <column name="fecha_ingreso" type="date"/>
             <column name="categoria_id" type="numeric"/>
             <!-- jhipster-needle-liquibase-add-loadcolumn - JHipster (and/or extensions) can add load columns here -->
         </loadData>

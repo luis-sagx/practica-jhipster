@@ -37,6 +37,7 @@ describe('Categoria Management Component', () => {
                 page: '1',
                 size: '1',
                 sort: 'id,desc',
+                'filter[someId.in]': 'dc4279ea-cfb9-11ec-9d64-0242ac120002',
               }),
             ),
             snapshot: {
@@ -45,6 +46,7 @@ describe('Categoria Management Component', () => {
                 page: '1',
                 size: '1',
                 sort: 'id,desc',
+                'filter[someId.in]': 'dc4279ea-cfb9-11ec-9d64-0242ac120002',
               }),
             },
           },
@@ -160,6 +162,15 @@ describe('Categoria Management Component', () => {
 
     // THEN
     expect(service.categoriasParams()).toMatchObject(expect.objectContaining({ sort: ['id,desc'] }));
+  });
+
+  it('should calculate the filter attribute', () => {
+    // WHEN
+    TestBed.tick();
+    httpMock.expectOne({ method: 'GET' });
+
+    // THEN
+    expect(service.categoriasParams()).toMatchObject(expect.objectContaining({ 'someId.in': ['dc4279ea-cfb9-11ec-9d64-0242ac120002'] }));
   });
 
   describe('delete', () => {

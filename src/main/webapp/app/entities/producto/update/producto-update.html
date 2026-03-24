@@ -69,6 +69,29 @@
           }
         </div>
 
+        @let precioOfertaRef = editForm.get('precioOferta')!;
+        <div class="mb-3">
+          <label class="form-label" for="field_precioOferta">Precio Oferta</label>
+          <input
+            type="number"
+            class="form-control"
+            name="precioOferta"
+            id="field_precioOferta"
+            data-cy="precioOferta"
+            formControlName="precioOferta"
+          />
+          @if (precioOfertaRef.invalid && (precioOfertaRef.dirty || precioOfertaRef.touched)) {
+            <div>
+              @if (editForm.get('precioOferta')?.errors?.min) {
+                <small class="form-text text-danger">This field should be at least 0.</small>
+              }
+              <small class="form-text text-danger" [hidden]="!editForm.get('precioOferta')?.errors?.number"
+                >This field should be a number.</small
+              >
+            </div>
+          }
+        </div>
+
         @let stockRef = editForm.get('stock')!;
         <div class="mb-3">
           <label class="form-label" for="field_stock">Stock</label>
@@ -86,9 +109,114 @@
           }
         </div>
 
+        @let stockMinimoRef = editForm.get('stockMinimo')!;
         <div class="mb-3">
-          <label class="form-label" for="field_activo">Activo</label>
-          <input type="checkbox" class="form-check" name="activo" id="field_activo" data-cy="activo" formControlName="activo" />
+          <label class="form-label" for="field_stockMinimo">Stock Minimo</label>
+          <input
+            type="number"
+            class="form-control"
+            name="stockMinimo"
+            id="field_stockMinimo"
+            data-cy="stockMinimo"
+            formControlName="stockMinimo"
+          />
+          @if (stockMinimoRef.invalid && (stockMinimoRef.dirty || stockMinimoRef.touched)) {
+            <div>
+              @if (editForm.get('stockMinimo')?.errors?.min) {
+                <small class="form-text text-danger">This field should be at least 0.</small>
+              }
+              <small class="form-text text-danger" [hidden]="!editForm.get('stockMinimo')?.errors?.number"
+                >This field should be a number.</small
+              >
+            </div>
+          }
+        </div>
+
+        @let skuRef = editForm.get('sku')!;
+        <div class="mb-3">
+          <label class="form-label" for="field_sku">Sku</label>
+          <input type="text" class="form-control" name="sku" id="field_sku" data-cy="sku" formControlName="sku" />
+          @if (skuRef.invalid && (skuRef.dirty || skuRef.touched)) {
+            <div>
+              @if (editForm.get('sku')?.errors?.maxlength) {
+                <small class="form-text text-danger">This field cannot be longer than 50 characters.</small>
+              }
+            </div>
+          }
+        </div>
+
+        @let imagenRef = editForm.get('imagen')!;
+        <div class="mb-3">
+          <label class="form-label" for="field_imagen">Imagen</label>
+          <div>
+            @if (imagenRef.value) {
+              <img
+                [src]="'data:' + editForm.get('imagenContentType')!.value + ';base64,' + imagenRef.value"
+                style="max-height: 100px"
+                alt="producto"
+              />
+            }
+            @if (imagenRef.value) {
+              <div class="form-text text-danger clearfix">
+                <span class="pull-start">{{ editForm.get('imagenContentType')!.value }}, {{ byteSize(imagenRef.value!) }}</span>
+                <button
+                  type="button"
+                  (click)="clearInputImage('imagen', 'imagenContentType', 'file_imagen')"
+                  class="btn btn-secondary btn-xs pull-end"
+                >
+                  <fa-icon icon="times" />
+                </button>
+              </div>
+            }
+            <input type="file" id="file_imagen" data-cy="imagen" (change)="setFileData($event, 'imagen', true)" accept="image/*" />
+          </div>
+          <input type="hidden" class="form-control" name="imagen" id="field_imagen" data-cy="imagen" formControlName="imagen" />
+          <input
+            type="hidden"
+            class="form-control"
+            name="imagenContentType"
+            id="field_imagenContentType"
+            formControlName="imagenContentType"
+          />
+        </div>
+
+        @let estadoRef = editForm.get('estado')!;
+        <div class="mb-3">
+          <label class="form-label" for="field_estado">Estado</label>
+          <select class="form-control" name="estado" formControlName="estado" id="field_estado" data-cy="estado">
+            <option [ngValue]="null"></option>
+            @for (estadoProducto of estadoProductoValues; track $index) {
+              <option [value]="estadoProducto">
+                {{
+                  { null: '', ACTIVO: 'ACTIVO', INACTIVO: 'INACTIVO', AGOTADO: 'AGOTADO', DESCONTINUADO: 'DESCONTINUADO' }[estadoProducto]
+                }}
+              </option>
+            }
+          </select>
+          @if (estadoRef.invalid && (estadoRef.dirty || estadoRef.touched)) {
+            <div>
+              @if (editForm.get('estado')?.errors?.required) {
+                <small class="form-text text-danger">This field is required.</small>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="field_fechaIngreso">Fecha Ingreso</label>
+          <div class="input-group">
+            <input
+              id="field_fechaIngreso"
+              data-cy="fechaIngreso"
+              type="text"
+              class="form-control"
+              name="fechaIngreso"
+              ngbDatepicker
+              #fechaIngresoDp="ngbDatepicker"
+              formControlName="fechaIngreso"
+            />
+            <button type="button" class="btn btn-secondary" (click)="fechaIngresoDp.toggle()"><fa-icon icon="calendar-alt" /></button>
+          </div>
         </div>
 
         <div class="mb-3">
@@ -116,6 +244,40 @@
             }
           </div>
         }
+
+        <div class="mb-3">
+          <label class="form-label" for="field_proveedor">Proveedor</label>
+          <select
+            class="form-control"
+            id="field_proveedor"
+            data-cy="proveedor"
+            name="proveedor"
+            formControlName="proveedor"
+            [compareWith]="compareProveedor"
+          >
+            <option [ngValue]="null"></option>
+            @for (proveedorOption of proveedorsSharedCollection(); track $index) {
+              <option [ngValue]="proveedorOption">{{ proveedorOption.nombre }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label for="field_etiquetas">Etiqueta</label>
+          <select
+            class="form-control"
+            id="field_etiquetas"
+            data-cy="etiqueta"
+            multiple
+            name="etiquetas"
+            formControlName="etiquetas"
+            [compareWith]="compareEtiqueta"
+          >
+            @for (etiquetaOption of etiquetasSharedCollection(); track $index) {
+              <option [ngValue]="etiquetaOption">{{ etiquetaOption.nombre }}</option>
+            }
+          </select>
+        </div>
       </div>
 
       <div>

@@ -79,9 +79,15 @@ class ProductoCriteriaTest {
         productoCriteria.nombre();
         productoCriteria.descripcion();
         productoCriteria.precio();
+        productoCriteria.precioOferta();
         productoCriteria.stock();
-        productoCriteria.activo();
+        productoCriteria.stockMinimo();
+        productoCriteria.sku();
+        productoCriteria.estado();
+        productoCriteria.fechaIngreso();
         productoCriteria.categoriaId();
+        productoCriteria.proveedorId();
+        productoCriteria.etiquetaId();
         productoCriteria.distinct();
     }
 
@@ -92,9 +98,15 @@ class ProductoCriteriaTest {
                 condition.apply(criteria.getNombre()) &&
                 condition.apply(criteria.getDescripcion()) &&
                 condition.apply(criteria.getPrecio()) &&
+                condition.apply(criteria.getPrecioOferta()) &&
                 condition.apply(criteria.getStock()) &&
-                condition.apply(criteria.getActivo()) &&
+                condition.apply(criteria.getStockMinimo()) &&
+                condition.apply(criteria.getSku()) &&
+                condition.apply(criteria.getEstado()) &&
+                condition.apply(criteria.getFechaIngreso()) &&
                 condition.apply(criteria.getCategoriaId()) &&
+                condition.apply(criteria.getProveedorId()) &&
+                condition.apply(criteria.getEtiquetaId()) &&
                 condition.apply(criteria.getDistinct()),
             "every filter matches"
         );
@@ -107,9 +119,15 @@ class ProductoCriteriaTest {
                 condition.apply(criteria.getNombre(), copy.getNombre()) &&
                 condition.apply(criteria.getDescripcion(), copy.getDescripcion()) &&
                 condition.apply(criteria.getPrecio(), copy.getPrecio()) &&
+                condition.apply(criteria.getPrecioOferta(), copy.getPrecioOferta()) &&
                 condition.apply(criteria.getStock(), copy.getStock()) &&
-                condition.apply(criteria.getActivo(), copy.getActivo()) &&
+                condition.apply(criteria.getStockMinimo(), copy.getStockMinimo()) &&
+                condition.apply(criteria.getSku(), copy.getSku()) &&
+                condition.apply(criteria.getEstado(), copy.getEstado()) &&
+                condition.apply(criteria.getFechaIngreso(), copy.getFechaIngreso()) &&
                 condition.apply(criteria.getCategoriaId(), copy.getCategoriaId()) &&
+                condition.apply(criteria.getProveedorId(), copy.getProveedorId()) &&
+                condition.apply(criteria.getEtiquetaId(), copy.getEtiquetaId()) &&
                 condition.apply(criteria.getDistinct(), copy.getDistinct()),
             "every filter matches"
         );

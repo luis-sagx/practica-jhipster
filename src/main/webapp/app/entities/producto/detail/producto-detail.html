@@ -27,13 +27,48 @@
           <dd>
             <span>{{ productoRef.precio }}</span>
           </dd>
+          <dt><span>Precio Oferta</span></dt>
+          <dd>
+            <span>{{ productoRef.precioOferta }}</span>
+          </dd>
           <dt><span>Stock</span></dt>
           <dd>
             <span>{{ productoRef.stock }}</span>
           </dd>
-          <dt><span>Activo</span></dt>
+          <dt><span>Stock Minimo</span></dt>
           <dd>
-            <span>{{ productoRef.activo }}</span>
+            <span>{{ productoRef.stockMinimo }}</span>
+          </dd>
+          <dt><span>Sku</span></dt>
+          <dd>
+            <span>{{ productoRef.sku }}</span>
+          </dd>
+          <dt><span>Imagen</span></dt>
+          <dd>
+            @if (productoRef.imagen) {
+              <div>
+                <a (click)="openFile(productoRef.imagen, productoRef.imagenContentType)">
+                  <img
+                    [src]="'data:' + productoRef.imagenContentType + ';base64,' + productoRef.imagen"
+                    style="max-width: 100%"
+                    alt="producto"
+                  />
+                </a>
+                {{ productoRef.imagenContentType }}, {{ byteSize(productoRef.imagen) }}
+              </div>
+            }
+          </dd>
+          <dt><span>Estado</span></dt>
+          <dd>
+            <span>{{
+              { null: '', ACTIVO: 'ACTIVO', INACTIVO: 'INACTIVO', AGOTADO: 'AGOTADO', DESCONTINUADO: 'DESCONTINUADO' }[
+                productoRef.estado ?? 'null'
+              ]
+            }}</span>
+          </dd>
+          <dt><span>Fecha Ingreso</span></dt>
+          <dd>
+            <span>{{ productoRef.fechaIngreso | formatMediumDate }}</span>
           </dd>
           <dt><span>Categoria</span></dt>
           <dd>
@@ -41,6 +76,23 @@
               <div>
                 <a [routerLink]="['/categoria', producto()!.categoria?.id, 'view']">{{ productoRef.categoria?.nombre }}</a>
               </div>
+            }
+          </dd>
+          <dt><span>Proveedor</span></dt>
+          <dd>
+            @if (producto()!.proveedor) {
+              <div>
+                <a [routerLink]="['/proveedor', producto()!.proveedor?.id, 'view']">{{ productoRef.proveedor?.nombre }}</a>
+              </div>
+            }
+          </dd>
+          <dt><span>Etiqueta</span></dt>
+          <dd>
+            @for (etiqueta of productoRef.etiquetas; track $index; let last = $last) {
+              <span>
+                <a [routerLink]="['/etiqueta', etiqueta.id, 'view']">{{ etiqueta?.nombre }}</a
+                >{{ last ? '' : ', ' }}
+              </span>
             }
           </dd>
         </dl>

@@ -1,10 +1,15 @@
 package com.mycompany.myapp.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.mycompany.myapp.domain.enumeration.EstadoProducto;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
@@ -40,17 +45,54 @@ public class Producto implements Serializable {
     @Column(name = "precio", precision = 21, scale = 2, nullable = false)
     private BigDecimal precio;
 
+    @DecimalMin(value = "0")
+    @Column(name = "precio_oferta", precision = 21, scale = 2)
+    private BigDecimal precioOferta;
+
     @NotNull
     @Min(value = 0)
     @Column(name = "stock", nullable = false)
     private Integer stock;
 
-    @Column(name = "activo")
-    private Boolean activo;
+    @Min(value = 0)
+    @Column(name = "stock_minimo")
+    private Integer stockMinimo;
+
+    @Size(max = 50)
+    @Column(name = "sku", length = 50)
+    private String sku;
+
+    @Lob
+    @Column(name = "imagen")
+    private byte[] imagen;
+
+    @Column(name = "imagen_content_type")
+    private String imagenContentType;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado", nullable = false)
+    private EstadoProducto estado;
+
+    @Column(name = "fecha_ingreso")
+    private LocalDate fechaIngreso;
 
     @ManyToOne(optional = false)
     @NotNull
     private Categoria categoria;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private Proveedor proveedor;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "rel_producto__etiqueta",
+        joinColumns = @JoinColumn(name = "producto_id"),
+        inverseJoinColumns = @JoinColumn(name = "etiqueta_id")
+    )
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
+    @JsonIgnoreProperties(value = { "productos" }, allowSetters = true)
+    private Set<Etiqueta> etiquetas = new HashSet<>();
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
@@ -106,6 +148,19 @@ public class Producto implements Serializable {
         this.precio = precio;
     }
 
+    public BigDecimal getPrecioOferta() {
+        return this.precioOferta;
+    }
+
+    public Producto precioOferta(BigDecimal precioOferta) {
+        this.setPrecioOferta(precioOferta);
+        return this;
+    }
+
+    public void setPrecioOferta(BigDecimal precioOferta) {
+        this.precioOferta = precioOferta;
+    }
+
     public Integer getStock() {
         return this.stock;
     }
@@ -119,17 +174,82 @@ public class Producto implements Serializable {
         this.stock = stock;
     }
 
-    public Boolean getActivo() {
-        return this.activo;
+    public Integer getStockMinimo() {
+        return this.stockMinimo;
     }
 
-    public Producto activo(Boolean activo) {
-        this.setActivo(activo);
+    public Producto stockMinimo(Integer stockMinimo) {
+        this.setStockMinimo(stockMinimo);
         return this;
     }
 
-    public void setActivo(Boolean activo) {
-        this.activo = activo;
+    public void setStockMinimo(Integer stockMinimo) {
+        this.stockMinimo = stockMinimo;
+    }
+
+    public String getSku() {
+        return this.sku;
+    }
+
+    public Producto sku(String sku) {
+        this.setSku(sku);
+        return this;
+    }
+
+    public void setSku(String sku) {
+        this.sku = sku;
+    }
+
+    public byte[] getImagen() {
+        return this.imagen;
+    }
+
+    public Producto imagen(byte[] imagen) {
+        this.setImagen(imagen);
+        return this;
+    }
+
+    public void setImagen(byte[] imagen) {
+        this.imagen = imagen;
+    }
+
+    public String getImagenContentType() {
+        return this.imagenContentType;
+    }
+
+    public Producto imagenContentType(String imagenContentType) {
+        this.imagenContentType = imagenContentType;
+        return this;
+    }
+
+    public void setImagenContentType(String imagenContentType) {
+        this.imagenContentType = imagenContentType;
+    }
+
+    public EstadoProducto getEstado() {
+        return this.estado;
+    }
+
+    public Producto estado(EstadoProducto estado) {
+        this.setEstado(estado);
+        return this;
+    }
+
+    public void setEstado(EstadoProducto estado) {
+        this.estado = estado;
+    }
+
+    public LocalDate getFechaIngreso() {
+        return this.fechaIngreso;
+    }
+
+    public Producto fechaIngreso(LocalDate fechaIngreso) {
+        this.setFechaIngreso(fechaIngreso);
+        return this;
+    }
+
+    public void setFechaIngreso(LocalDate fechaIngreso) {
+        this.fechaIngreso = fechaIngreso;
     }
 
     public Categoria getCategoria() {
@@ -142,6 +262,42 @@ public class Producto implements Serializable {
 
     public Producto categoria(Categoria categoria) {
         this.setCategoria(categoria);
+        return this;
+    }
+
+    public Proveedor getProveedor() {
+        return this.proveedor;
+    }
+
+    public void setProveedor(Proveedor proveedor) {
+        this.proveedor = proveedor;
+    }
+
+    public Producto proveedor(Proveedor proveedor) {
+        this.setProveedor(proveedor);
+        return this;
+    }
+
+    public Set<Etiqueta> getEtiquetas() {
+        return this.etiquetas;
+    }
+
+    public void setEtiquetas(Set<Etiqueta> etiquetas) {
+        this.etiquetas = etiquetas;
+    }
+
+    public Producto etiquetas(Set<Etiqueta> etiquetas) {
+        this.setEtiquetas(etiquetas);
+        return this;
+    }
+
+    public Producto addEtiqueta(Etiqueta etiqueta) {
+        this.etiquetas.add(etiqueta);
+        return this;
+    }
+
+    public Producto removeEtiqueta(Etiqueta etiqueta) {
+        this.etiquetas.remove(etiqueta);
         return this;
     }
 
@@ -172,8 +328,14 @@ public class Producto implements Serializable {
             ", nombre='" + getNombre() + "'" +
             ", descripcion='" + getDescripcion() + "'" +
             ", precio=" + getPrecio() +
+            ", precioOferta=" + getPrecioOferta() +
             ", stock=" + getStock() +
-            ", activo='" + getActivo() + "'" +
+            ", stockMinimo=" + getStockMinimo() +
+            ", sku='" + getSku() + "'" +
+            ", imagen='" + getImagen() + "'" +
+            ", imagenContentType='" + getImagenContentType() + "'" +
+            ", estado='" + getEstado() + "'" +
+            ", fechaIngreso='" + getFechaIngreso() + "'" +
             "}";
     }
 }
